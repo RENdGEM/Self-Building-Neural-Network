@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- `early_lead/`: research code, rules and results of the newest network. Version 1 is unchanged.
+- `early_lead/`: research code of the newest network. Version 1 is unchanged.
 
 ## 1.0.0, 25 December 2026
 

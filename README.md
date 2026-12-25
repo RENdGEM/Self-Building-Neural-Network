@@ -103,7 +103,7 @@ tests/         20 tests on made-up patterns
 examples/      your own stream
 results/       numbers of every run
 research/      rules written before the runs, raw notes, failed tests
-early_lead/    the newest network, research code, with its own rules and results
+early_lead/    the newest network, research code
 docs/          design notes and the build guide
 
 autoConfiguratingAnn.cpp   the earlier C++ network of 2025, see below

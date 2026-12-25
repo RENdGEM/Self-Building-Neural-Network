@@ -1,0 +1,8 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "SENET-P: a self-evolving network that grows for new inputs and prunes idle neurons"
+version: 1.0.0
+date-released: 2026-12-25
+license: MIT
+authors:
+  - name: "The SENET-P authors"

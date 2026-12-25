@@ -1,0 +1,10 @@
+===== digits
+small - r46x54: first3k -0.51 [-0.72, -0.30] | whole +0.69 [+0.54, +0.84] | late +1.09 [+0.92, +1.26] | ret +3.28 [+2.96, +3.59] | never -4.22 [-5.06, -3.39] | weights 11934 at the end, 16121 at the peak, against 12040 | cost 0.68 | ahead in 12 of 12
+small - r58x64: first3k -0.81 [-1.02, -0.59] | whole +0.30 [+0.18, +0.43] | late +0.67 [+0.54, +0.81] | ret +2.77 [+2.45, +3.08] | never -4.67 [-5.51, -3.84] | weights 11934 at the end, 16121 at the peak, against 15720 | cost 0.52 | ahead in 12 of 12
+large - r128x96: first3k -0.41 [-0.55, -0.27] | whole +0.61 [+0.45, +0.76] | late +1.15 [+0.99, +1.30] | ret +2.53 [+2.22, +2.85] | never -3.04 [-3.64, -2.45] | weights 38782 at the end, 54261 at the peak, against 38336 | cost 0.61 | ahead in 12 of 12
+large - r160x120: first3k -0.26 [-0.47, -0.04] | whole +0.48 [+0.35, +0.60] | late +0.96 [+0.82, +1.11] | ret +2.25 [+1.97, +2.52] | never -3.14 [-3.82, -2.45] | weights 38782 at the end, 54261 at the peak, against 51760 | cost 0.44 | ahead in 12 of 12
+===== clothing
+small - r46x54: first3k -0.01 [-0.23, +0.22] | whole +0.86 [+0.62, +1.10] | late +1.16 [+0.91, +1.41] | ret +2.43 [+2.08, +2.78] | never -2.61 [-3.33, -1.89] | weights 11186 at the end, 17046 at the peak, against 12040 | cost 0.66 | ahead in 12 of 12
+small - r58x64: first3k -0.12 [-0.31, +0.07] | whole +0.72 [+0.50, +0.94] | late +0.98 [+0.75, +1.22] | ret +2.09 [+1.73, +2.45] | never -2.77 [-3.42, -2.13] | weights 11186 at the end, 17046 at the peak, against 15720 | cost 0.50 | ahead in 11 of 12
+large - r128x96: first3k +0.07 [-0.09, +0.23] | whole +0.79 [+0.59, +0.99] | late +1.11 [+0.90, +1.32] | ret +1.97 [+1.71, +2.22] | never -1.09 [-1.62, -0.55] | weights 33373 at the end, 57835 at the peak, against 38336 | cost 0.58 | ahead in 12 of 12
+large - r160x120: first3k +0.04 [-0.07, +0.16] | whole +0.72 [+0.53, +0.90] | late +1.01 [+0.81, +1.21] | ret +1.83 [+1.61, +2.06] | never -1.14 [-1.60, -0.68] | weights 33373 at the end, 57835 at the peak, against 51760 | cost 0.41 | ahead in 12 of 12

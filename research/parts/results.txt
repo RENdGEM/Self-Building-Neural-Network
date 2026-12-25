@@ -1,0 +1,37 @@
+
+===== digits =====
+              first3k    whole     late      ret    never     cost   weights    peak   neurons at the end
+v1              62.28    71.86    73.82    67.78    60.28     8.24     11361   15190   108 x 25
+noprune         62.25    72.03    74.29    67.82    60.16    11.80     17667   19097   120 x 64
+nodraft         61.70    71.71    73.75    67.75    60.84     8.27     11411   14338   108 x 25
+notrace         62.15    71.60    73.61    67.57    59.68     8.06     11150   15119   108 x 24
+nosurprise      53.61    58.69    58.47    55.63    46.85     8.68     11874   15691   96 x 42
+r34x46          62.19    70.52    72.10    63.83    63.64     9.04      8688    8688   34 x 46
+
+v1 - noprune    first3k +0.03 [-0.06, +0.12] | whole -0.17 [-0.23, -0.11] | late -0.47 [-0.56, -0.38] | ret -0.04 [-0.21, +0.14] | never +0.12 [-0.46, +0.69] | cost 0.70, ahead in 0 of 12
+v1 - nodraft    first3k +0.58 [+0.43, +0.73] | whole +0.15 [+0.05, +0.24] | late +0.07 [-0.07, +0.21] | ret +0.03 [-0.14, +0.20] | never -0.57 [-1.28, +0.15] | cost 1.00, ahead in 11 of 12
+v1 - notrace    first3k +0.12 [+0.03, +0.22] | whole +0.26 [+0.14, +0.37] | late +0.20 [+0.04, +0.37] | ret +0.21 [+0.05, +0.36] | never +0.60 [+0.07, +1.12] | cost 1.02, ahead in 12 of 12
+v1 - nosurprise first3k +8.66 [+8.21, +9.12] | whole +13.17 [+12.61, +13.72] | late +15.35 [+14.62, +16.08] | ret +12.15 [+11.27, +13.03] | never +13.42 [+12.00, +14.85] | cost 0.95, ahead in 12 of 12
+v1 - r34x46     first3k +0.09 [-0.18, +0.35] | whole +1.34 [+1.12, +1.56] | late +1.72 [+1.44, +2.00] | ret +3.95 [+3.46, +4.43] | never -3.37 [-4.09, -2.65] | cost 0.91, ahead in 12 of 12
+
+===== clothing =====
+              first3k    whole     late      ret    never     cost   weights    peak   neurons at the end
+v1              59.84    65.49    66.84    62.33    58.74     8.33     11311   15471   104 x 26
+noprune         59.82    65.51    66.98    62.24    58.79    12.01     17920   19423   120 x 64
+nodraft         59.52    65.44    66.84    62.31    58.11     8.31     11286   14431   104 x 26
+notrace         59.84    65.37    66.72    62.13    58.39     8.05     10902   15293   104 x 23
+nosurprise      53.54    56.79    56.82    53.40    47.01     7.96      9650   16314   79 x 38
+r34x46          59.74    64.47    65.55    59.76    59.97     9.21      8688    8688   34 x 46
+
+v1 - noprune    first3k +0.02 [-0.04, +0.08] | whole -0.01 [-0.10, +0.07] | late -0.14 [-0.27, -0.02] | ret +0.10 [-0.03, +0.22] | never -0.05 [-0.37, +0.27] | cost 0.69, ahead in 6 of 12
+v1 - nodraft    first3k +0.32 [+0.20, +0.43] | whole +0.05 [-0.01, +0.11] | late -0.01 [-0.10, +0.09] | ret +0.03 [-0.10, +0.15] | never +0.62 [-0.11, +1.36] | cost 1.00, ahead in 9 of 12
+v1 - notrace    first3k -0.01 [-0.06, +0.04] | whole +0.12 [+0.05, +0.19] | late +0.11 [+0.01, +0.22] | ret +0.20 [+0.07, +0.34] | never +0.35 [+0.02, +0.67] | cost 1.03, ahead in 11 of 12
+v1 - nosurprise first3k +6.30 [+5.97, +6.63] | whole +8.70 [+8.20, +9.21] | late +10.01 [+9.29, +10.74] | ret +8.94 [+8.04, +9.83] | never +11.73 [+10.63, +12.83] | cost 1.05, ahead in 12 of 12
+v1 - r34x46     first3k +0.09 [-0.09, +0.28] | whole +1.02 [+0.82, +1.23] | late +1.29 [+1.08, +1.50] | ret +2.57 [+2.26, +2.89] | never -1.23 [-1.75, -0.72] | cost 0.90, ahead in 12 of 12
+
+Adds accuracy over the whole training on digits, clothing:
+  noprune: False False
+  nodraft: True False
+  notrace: True True
+  nosurprise: True True
+  r34x46: True True

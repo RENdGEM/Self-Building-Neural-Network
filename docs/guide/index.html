@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>SENET-P build guide</title>
+<meta name="claude:search" content="A magazine-style build guide for SENET-P version 1, a small neural network that grows neurons when its useful inputs change and prunes the idle ones. Six rules with code, a replay of one training run, test results with their limits, and 19th-century engravings of pruned trees and nerve cells. Also known as a tutorial, how-to or handbook for the self-evolving network.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Condensed:wght@400..700&family=Libre+Franklin:ital,wght@0,400..700;1,400..700&family=Spline+Sans+Mono&display=swap">
+<style>
+:root{color-scheme:light dark;--inv:0;--narrow:minmax(0,.62fr) minmax(0,1.38fr);--narrow2:minmax(0,.8fr) minmax(0,1.2fr);
+--bg:light-dark(#ffffff,#0b1511);--ink:light-dark(#10201a,#e4efe7);--soft:light-dark(#4b5d54,#a3b7ab);--rule:light-dark(#cfdad3,#2a3d34);
+--field:light-dark(#0f3f2e,#123c2d);--onfield:#e3f3e5;--softfield:#a9cbb5;--rulefield:#2f6350;
+--cut:light-dark(#d8321f,#ff6a55);--cutfield:#ff7a66;--code:light-dark(#eff5f0,#101f19);
+--a:light-dark(#1f8a5b,#2fa673);--b:light-dark(#7a4fd0,#8f74e8);--gray:light-dark(#8b9a91,#73877c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark;--inv:1}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--inv:1}}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Libre Franklin",Helvetica,Arial,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Libre Caslon Condensed","Libre Caslon Text",Georgia,serif;font-weight:500;line-height:1.05;margin:0;text-wrap:balance}
+h2{font-size:clamp(34px,5.2vw,52px);max-width:17em}
+h3{font-size:26px;line-height:1.15;margin-top:1.4em}
+p,ul,ol{margin:.9em 0 0;max-width:64ch}li{margin-top:.35em}ul,ol{padding-left:1.15em}
+a{color:inherit;text-underline-offset:3px;text-decoration-thickness:1px}
+b{font-weight:650}
+img{display:block;max-width:100%;height:auto}
+.ink{filter:invert(var(--inv))}
+.band{padding-block:clamp(44px,6vw,92px);padding-inline:max(5vw,18px)}
+.in{max-width:1240px;margin-inline:auto}
+.field{background:var(--field);color:var(--onfield);--inv:1;--soft:var(--softfield);--rule:var(--rulefield);--cut:var(--cutfield);--code:#0b2e21;--a:#7fd6a5;--b:#c3b2ff;--gray:#7fa390;--bg:var(--field);--ink:var(--onfield)}
+.two{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:clamp(28px,5vw,80px);align-items:start}
+.two.figwide{grid-template-columns:minmax(0,1.5fr) minmax(0,.8fr);gap:clamp(28px,4vw,60px)}
+.two.flip{grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr)}
+.even{grid-template-columns:repeat(2,minmax(0,1fr))}
+.plate{margin:0}.plate img{margin-inline:auto}
+figcaption{font-size:14px;line-height:1.45;color:var(--soft);margin-top:12px;max-width:62ch}
+.lead{font-size:20px;line-height:1.5}
+.note{font-size:15px;color:var(--soft)}
+h2+p{margin-top:22px}h2+.two{margin-top:30px}.two>p,.two>div>p:first-child,.two>dl{margin-top:0}
+/* cover */
+.cover{position:relative;min-height:min(100vh,940px);display:grid;grid-template-rows:auto 1fr auto;overflow:hidden;padding-block:22px 26px;isolation:isolate}
+.cover h1{font-size:clamp(76px,22.5vw,330px);line-height:.8;letter-spacing:-.025em;font-weight:500;white-space:nowrap;margin:.04em 0 0 -.03em}
+.cell{position:absolute;z-index:-1;right:max(4vw,8px);top:15%;height:84%;aspect-ratio:951/1278}
+.cell img{width:100%;height:100%;opacity:.8}.cell svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.cover .deck{align-self:end;max-width:26em;margin-top:clamp(24px,5vw,60px)}
+.cover .deck h2{font-size:clamp(34px,4.6vw,52px)}
+.cover .deck p{font-size:19px;line-height:1.45;max-width:22em}
+.cover ul{list-style:none;padding:0;margin-top:22px}.cover li{border-top:1px solid var(--rulefield);padding:9px 0;margin:0;max-width:22em}
+.foot{display:flex;flex-wrap:wrap;gap:8px 40px;justify-content:space-between;font-size:14px;line-height:1.45;color:var(--softfield);margin-top:26px}.foot p{margin:0;max-width:44em}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--rule)}
+nav .scroll{display:flex;gap:4px;padding-inline:max(5vw - 10px,8px);scrollbar-width:none}
+nav a{flex:none;padding:12px 10px;font-size:15px;text-decoration:none}nav a:hover{text-decoration:underline}
+pre,.scroll{overflow-x:auto}
+/* figures of speech in numbers */
+.big{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(20px,3vw,48px);margin-top:44px}
+.big div{border-top:2px solid var(--ink);padding-top:14px}
+.big strong{display:block;font-size:clamp(34px,4.3vw,52px);line-height:1;font-weight:600;letter-spacing:-.02em;white-space:nowrap}
+.big .lose{border-color:var(--cut)}
+.big p{font-size:15.5px;line-height:1.45;margin-top:12px}
+/* code */
+.codebox{position:relative;margin-top:26px;background:var(--code);border-radius:3px}
+.codebox pre{margin:0;padding:14px 18px 18px;font:13.5px/1.55 "Spline Sans Mono",ui-monospace,Menlo,monospace;tab-size:4}
+.codebox i{font-style:normal;color:var(--soft)}
+.codehead{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:4px 6px 0 18px;font-size:14px;color:var(--soft)}
+.codehead button{font:inherit;color:var(--ink);background:none;border:0;min-height:44px;padding:0 12px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--cut);outline-offset:2px}
+code{font:.88em "Spline Sans Mono",ui-monospace,Menlo,monospace;overflow-wrap:anywhere}
+dl{margin:26px 0 0;display:grid;align-content:start;grid-template-columns:4.5em minmax(0,1fr);gap:10px 18px;border-top:1px solid var(--rule);padding-top:16px;font-size:15.5px;line-height:1.5}
+dt{font-weight:650}dd{margin:0}
+/* tables */
+table{border-collapse:collapse;width:100%;font-size:15.5px;line-height:1.45;margin-top:26px}
+th,td{text-align:left;vertical-align:top;padding:12px 18px 12px 0;border-bottom:1px solid var(--rule)}
+th{font-weight:650;border-bottom-color:var(--ink)}
+td:first-child{font-weight:600}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+details{margin-top:12px;font-size:14px}summary{cursor:pointer;padding:10px 0;color:var(--soft)}details table{font-size:14px;margin-top:6px}
+/* charts */
+.chart{margin:34px 0 0;position:relative}.chart h3{font:650 17px/1.35 "Libre Franklin",sans-serif;margin:0 0 4px}.chart>p{font-size:14.5px;color:var(--soft);margin:0 0 10px}
+.chart svg,.dia{display:block;width:100%;overflow:visible}
+svg text{font-family:"Libre Franklin",sans-serif;font-size:13.5px;fill:var(--ink)}svg .m{fill:var(--soft)}
+.key{display:flex;flex-wrap:wrap;gap:4px 20px;font-size:14px;margin:6px 0 4px}.key span::before{content:"";display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--c);margin-right:7px}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13.5px;line-height:1.4;padding:7px 10px;border-radius:3px;opacity:0;white-space:pre;z-index:4}
+.own{background:#fff;padding:clamp(8px,1.6vw,20px);border-radius:3px}.own img{width:100%}#open p{font-size:19px;line-height:1.5}
+.dia text{font-size:15px}.dia .t{font-weight:650}
+/* life */
+.life{margin-top:34px}
+.ctl{display:flex;align-items:center;gap:16px;margin-top:10px}
+.ctl button{font:600 16px "Libre Franklin",sans-serif;min-height:44px;min-width:92px;background:var(--onfield);color:#0f3f2e;border:0;border-radius:3px;cursor:pointer}
+.ctl input{flex:1;height:44px;accent-color:var(--onfield)}
+.read{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:18px;margin-top:22px}.read div{border-top:1px solid var(--rule);padding-top:9px;font-size:14px;line-height:1.35;color:var(--soft)}
+.read b{display:block;font-size:25px;line-height:1.15;color:var(--ink);font-weight:600}
+.sh{stroke:var(--a);stroke-width:2.2;fill:none;stroke-linecap:round;transition:opacity .2s}.sh.rest{opacity:.42}.sh.off{opacity:0}
+.st{stroke:var(--cutfield);stroke-width:3.2;stroke-linecap:round;opacity:0}.st.on{opacity:1}
+.cor{stroke:var(--onfield);stroke-width:4;stroke-linecap:round}.cor.rest{opacity:.42}
+.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(18px,3vw,48px);margin-top:40px;align-items:end}
+.wide{margin:0 0 34px}.wide img{width:100%}
+.plates{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:34px clamp(18px,3vw,44px);margin-top:34px;font-size:14.5px;line-height:1.45}.plates p{margin:0}.plates b{display:block}
+@media(max-width:860px){:root{--narrow:minmax(0,1fr);--narrow2:minmax(0,1fr)}.two,.two.flip,.two.figwide,.even{grid-template-columns:minmax(0,1fr)}.two.flip>.plate{order:2}.big{grid-template-columns:minmax(0,1fr);gap:22px;margin-top:30px}.read{grid-template-columns:repeat(3,minmax(0,1fr))}.plates{grid-template-columns:repeat(2,minmax(0,1fr))}.slim img{max-width:340px}}
+@media(min-width:641px) and (max-width:1000px){.cover{min-height:0}.cell{height:auto;width:55vw;top:18.5vw;right:2vw}.cover .deck{max-width:36vw;margin-top:16vw}.cover .deck h2{font-size:34px}.cover .deck p{font-size:17px}.foot{margin-top:8vw}}
+@media(max-width:640px){body{font-size:16px}.own{overflow-x:auto}.own img{min-width:600px}.cover{min-height:0}.cell{position:relative;height:auto;width:min(86%,360px);top:auto;right:auto;margin:-9vw auto 0;grid-row:2}.cover .deck{grid-row:3;margin-top:18px}.foot{grid-row:4}.trio{grid-template-columns:minmax(0,1fr);gap:30px}.trio img{max-width:270px}.read{grid-template-columns:repeat(2,minmax(0,1fr))}.plates{grid-template-columns:minmax(0,1fr);gap:20px}dl{grid-template-columns:minmax(0,1fr);gap:2px}dd{margin-bottom:10px}.codebox{margin-inline:-6px}.codebox pre{font-size:13px;padding-inline:12px}
+table{font-size:15px}.stack thead{display:none}.stack tr{display:grid;padding-block:12px;border-bottom:1px solid var(--rule)}.stack td{display:grid;grid-template-columns:8em minmax(0,1fr);gap:12px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);font-size:13.5px;color:var(--soft);font-weight:400}.stack td:first-child{display:block}.stack td:first-child::before{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+@media print{*{print-color-adjust:exact;-webkit-print-color-adjust:exact}nav,.ctl,.codehead button,details,.tip{display:none!important}
+.band{box-decoration-break:clone;-webkit-box-decoration-break:clone;padding-block:54px}.cover{min-height:0;height:1477px;padding-block:30px;break-after:page}.cover h1{font-size:262px}.cell{top:16%;height:auto;width:83%;right:1%}.cover .deck{background:var(--field);padding:18px 26px 0 0;max-width:23em}
+h2,h3{break-after:avoid}figure,.codebox,tr,dl,.big,.bed,.read,li,.dia{break-inside:avoid}p{orphans:3;widows:3}table{break-inside:avoid}#plan,#grow,#open{min-height:1479px}#open,#credits,#yours,#prune,#plan,#select,#grow{break-before:page}#growfig .own{max-width:560px;margin-inline:auto}#draft .figwide img{max-height:270px;width:auto}#draft h2{margin-top:36px!important}#draft{padding-top:34px}td{font-size:14.5px}.scroll{overflow:visible}.dia{min-width:0!important}}
+</style></head><body>
+<header class="band field cover">
+<div class="cell"><img src="img/purkinje.webp" class="ink" width="951" height="1278" alt="Engraving of a Purkinje cell: one thick stem that splits into a wide fan of hundreds of fine branches"><svg viewBox="0 0 951 1278" aria-hidden="true" stroke="var(--cutfield)" stroke-width="13" stroke-linecap="round"><path d="M142 418l48 -30"/><path d="M262 500l50 -30"/><path d="M506 410l50 -30"/><path d="M640 480l50 -32"/></svg></div>
+<h1>SENET-P</h1>
+<div class="deck">
+<h2>How to build version 1</h2>
+<p>A small network that grows neurons when its inputs change and prunes the ones that stop helping.</p>
+<ul><li>Six rules, each with its code</li><li>What every part is worth, measured</li><li>Where it still loses, and by how much</li></ul>
+</div>
+<div class="foot"><p>Build guide, 25 December 2026. SENET is short for Self-Evolving NETwork, P for pruning. It has nothing to do with the Squeeze-and-Excitation network of 2018, which is also called SENet.</p><p>Human Purkinje cell, drawn by Santiago Ramón y Cajal, 1909. The red cuts are ours.</p></div>
+</header>
+
+<nav aria-label="Sections"><div class="scroll"><a href="#short">In short</a><a href="#idea">The idea</a><a href="#setup">Set up</a><a href="#world">The test</a><a href="#plan">The plan</a><a href="#select">Select</a><a href="#grow">Grow</a><a href="#draft">Draft</a><a href="#read">Read</a><a href="#prune">Prune</a><a href="#pace">Pace</a><a href="#life">Watch it</a><a href="#results">Results</a><a href="#parts">Parts</a><a href="#mistakes">Mistakes</a><a href="#yours">Your data</a><a href="#open">Open questions</a><a href="#credits">Credits</a></div></nav>
+
+<main>
+<section class="band" id="short"><div class="in">
+<h2>Ahead when old inputs return, behind when inputs are new</h2>
+<div class="two">
+<p class="lead">Most networks are built once and then trained. This one starts with 40 and 44 neurons in its two hidden layers, adds 40 and 10 more when a new set of useful inputs turns up, and prunes idle neurons for as long as it runs. We raced it against a fixed network, here called rigid, that had the same input selector, the same learning rule and slightly more computation.</p>
+<p>All three figures come from the small network and its rigid rival with 34 and 46 neurons, on handwritten digits and on photos of clothing, with 12 paired runs each. They hold for one kind of test stream, which we built ourselves. Earlier versions lost on all four public streams we tried, and version 1 has not been run on them yet.</p>
+</div>
+<div class="big">
+<div><strong>+1.3 and +1.2</strong><p>points of accuracy over the whole training, digits and clothing. Ahead in 12 of 12 runs on both.</p></div>
+<div><strong>+3.9 and +2.8</strong><p>points in the first 100 steps after a known set of inputs comes back.</p></div>
+<div class="lose"><strong>−3.6 and −2.4</strong><p>points on a set of inputs it has never seen. Here the rigid network is better.</p></div>
+</div>
+</div></section>
+
+<section class="band field" id="idea"><div class="in two">
+<div>
+<h2>A nerve cell is a tree that gets pruned</h2>
+<p>In 1864 a Belgian gardening course printed the fan-shaped tree on this page. In 1909 Santiago Ramón y Cajal printed the nerve cell beside it. The tree has its shape because somebody decided, year after year, which branches stay. In a growing brain something similar happens to connections.</p>
+<p>A young Purkinje cell, the kind on our cover, is wired to several incoming climbing fibres. While the animal grows up, one of them is strengthened and the others are taken away.<sup><a href="#s1">a</a></sup> The question behind this project is the same one, put to an artificial network: can it keep what works and drop what does not, while it is running?</p>
+<p>That is as far as the comparison goes. We found no study that shows a healthy adult brain deleting idle mature neurons. The brain gave us a question here, not evidence.</p>
+</div>
+<div class="plate slim"><img class="ink" src="img/pyramid.webp" width="736" height="1865" style="max-height:640px;width:auto" alt="Engraving of a pyramidal nerve cell with a long upright stem and many side branches"><figcaption>Pyramidal cell from the cerebrum of a rabbit. Ramón y Cajal, 1909.</figcaption></div>
+</div>
+<figure class="in" style="margin-top:40px"><img class="ink" src="img/fan.webp" width="1500" height="884" alt="Engraving of a fruit tree trained flat against a wall in the shape of a fan"><figcaption>Fruit tree trained as a fan. P.-J. Bavay, 1864.</figcaption></figure>
+</section>
+
+<section class="band" id="setup"><div class="in">
+<div class="two">
+<div>
+<h2>What you need</h2>
+<ul>
+<li>Python 3.10 or newer, and numpy. There is no other dependency and no graphics card involved.</li>
+<li>One processor core. A full run of 36,000 steps took about 18 seconds on the cloud machine we used. We have not timed it on a laptop yet.</li>
+<li>36 megabytes of images, MNIST and Fashion-MNIST. The program downloads them on first use and checks them. The demo needs no download.</li>
+</ul>
+<p>The repository is private for now, so cloning works only for people who have been given access.</p>
+</div>
+<div><div class="codebox"><div class="codehead"><span>Terminal</span><button type="button">Copy</button></div><pre><code style="font:inherit">git clone https://github.com/RENdGEM/Self-Building-Neural-Network
+cd Self-Building-Neural-Network
+python -m pip install -e ".[test]"
+python -m pytest -q
+senet-p demo</code></pre></div></div>
+</div>
+<div class="two" style="grid-template-columns:var(--narrow)">
+<div><h3>What the demo prints</h3>
+<p>Three situations with made-up patterns, one visit each, then a return to the first. Watch the neurons: 40 and 10 arrive with each new set, and pruning starts at step 500. At step 3,100 the first set is back. Nothing grows then, because its neurons are still there.</p></div>
+<div><div class="codebox"><div class="codehead"><span>Output of <code>senet-p demo</code>, some lines left out</span></div><pre><code style="font:inherit">step   accuracy   neurons  recognised set   what happened
+  100     85.8%    40 x 44  set 0
+  400     97.0%    40 x 44  set 0
+  500     97.1%    39 x 42  set 0        pruned 3
+  600     96.8%    38 x 40  set 0        pruned 3
+ 1000     97.4%    38 x 36  set 0
+ 1100     79.8%    75 x 44  set 1        +40 in layer 1, +10 in layer 2; pruned 5
+ 1200     96.1%    72 x 42  set 1        pruned 5
+ 1600     97.9%    69 x 38  set 1        pruned 5
+ 2000     97.8%    64 x 34  set 1        pruned 1
+ 2100     85.3%   103 x 42  set 2        +40 in layer 1, +10 in layer 2; pruned 3
+ 2200     96.7%   103 x 40  set 2        pruned 2
+ 3000     97.9%   101 x 33  set 2        pruned 1
+ 3100     93.1%   101 x 32  set 0        pruned 1</code></pre></div></div>
+</div>
+</div></section>
+
+<section class="band" id="world" style="padding-top:0"><div class="in">
+<h2>First build a world whose useful inputs change</h2>
+<div class="two">
+<p>The network sees 196 input lines. At any moment 16 of them carry a clear pixel of a small image, 64 carry a faint one, and the other 116 carry noise. After 1,000 steps the situation changes and other lines matter, although some of the clear ones are shared. Three situations take turns for 12 rounds, 36,000 steps in all.</p>
+<p>Every 100 steps the ten labels change their meaning, so there is always something to learn. Each situation has five such label codes of its own, and they come back with it. Every batch of 16 images is scored before the network learns from it. A fourth situation is kept back until the end.</p>
+</div>
+<div class="scroll" style="margin-top:34px"><svg class="dia" viewBox="0 0 1160 392" style="min-width:860px" role="img" aria-label="Diagram: three situations use overlapping groups of input lines and take turns for twelve rounds; a fourth is shown at the end">
+<text x="0" y="24" class="m" text-anchor="start">Lines with a clear pixel</text>
+<text x="0" y="65" class="t" text-anchor="start">Situation A</text>
+<rect x="190" y="48" width="16" height="22" rx="2" fill="var(--a)" stroke="none"/>
+<rect x="212" y="48" width="16" height="22" rx="2" fill="var(--a)" stroke="none"/>
+<rect x="234" y="48" width="16" height="22" rx="2" fill="var(--a)" stroke="none"/>
+<rect x="256" y="48" width="16" height="22" rx="2" fill="var(--a)" stroke="none"/>
+<rect x="278" y="48" width="16" height="22" rx="2" fill="var(--a)" stroke="none"/>
+<rect x="300" y="48" width="16" height="22" rx="2" fill="var(--a)" stroke="none"/>
+<rect x="322" y="48" width="16" height="22" rx="2" fill="var(--a)" stroke="none"/>
+<rect x="344" y="48" width="16" height="22" rx="2" fill="var(--a)" stroke="none"/>
+<rect x="380" y="48" width="16" height="22" rx="2" fill="none" stroke="var(--rule)"/>
+<rect x="402" y="48" width="16" height="22" rx="2" fill="none" stroke="var(--rule)"/>
+<rect x="424" y="48" width="16" height="22" rx="2" fill="none" stroke="var(--rule)"/>
+<rect x="446" y="48" width="16" height="22" rx="2" fill="none" stroke="var(--rule)"/>
+<rect x="468" y="48" width="16" height="22" rx="2" fill="none" stroke="var(--rule)"/>
+<rect x="490" y="48" width="16" height="22" rx="2" fill="none" stroke="var(--rule)"/>
+<rect x="512" y="48" width="16" height="22" rx="2" fill="none" stroke="var(--rule)"/>
+<rect x="534" y="48" width="16" height="22" rx="2" fill="none" stroke="var(--rule)"/>
+<rect x="570" y="48" width="16" height="22" rx="2" fill="var(--a)" stroke="none"/>
+<rect x="592" y="48" width="16" height="22" rx="2" fill="var(--a)" stroke="none"/>
+<rect x="614" y="48" width="16" height="22" rx="2" fill="var(--a)" stroke="none"/>
+<rect x="636" y="48" width="16" height="22" rx="2" fill="var(--a)" stroke="none"/>
+<rect x="658" y="48" width="16" height="22" rx="2" fill="var(--a)" stroke="none"/>
+<rect x="680" y="48" width="16" height="22" rx="2" fill="var(--a)" stroke="none"/>
+<rect x="702" y="48" width="16" height="22" rx="2" fill="var(--a)" stroke="none"/>
+<rect x="724" y="48" width="16" height="22" rx="2" fill="var(--a)" stroke="none"/>
+<rect x="760" y="48" width="16" height="22" rx="2" fill="none" stroke="var(--rule)"/>
+<rect x="782" y="48" width="16" height="22" rx="2" fill="none" stroke="var(--rule)"/>
+<rect x="804" y="48" width="16" height="22" rx="2" fill="none" stroke="var(--rule)"/>
+<rect x="826" y="48" width="16" height="22" rx="2" fill="none" stroke="var(--rule)"/>
+<rect x="848" y="48" width="16" height="22" rx="2" fill="none" stroke="var(--rule)"/>
+<rect x="870" y="48" width="16" height="22" rx="2" fill="none" stroke="var(--rule)"/>
+<rect x="892" y="48" width="16" height="22" rx="2" fill="none" stroke="var(--rule)"/>
+<rect x="914" y="48" width="16" height="22" rx="2" fill="none" stroke="var(--rule)"/>
+<text x="0" y="107" class="t" text-anchor="start">Situation B</text>
+<rect x="190" y="90" width="16" height="22" rx="2" fill="var(--a)" stroke="none"/>
+<rect x="212" y="90" width="16" height="22" rx="2" fill="var(--a)" stroke="none"/>
+<rect x="234" y="90" width="16" height="22" rx="2" fill="var(--a)" stroke="none"/>
+<rect x="256" y="90" width="16" height="22" rx="2" fill="var(--a)" stroke="none"/>
+<rect x="278" y="90" width="16" height="22" rx="2" fill="var(--a)" stroke="none"/>
+<rect x="300" y="90" width="16" height="22" rx="2" fill="var(--a)" stroke="none"/>
+<rect x="322" y="90" width="16" height="22" rx="2" fill="var(--a)" stroke="none"/>
+<rect x="344" y="90" width="16" height="22" rx="2" fill="var(--a)" stroke="none"/>
+<rect x="380" y="90" width="16" height="22" rx="2" fill="var(--a)" stroke="none"/>
+<rect x="402" y="90" width="16" height="22" rx="2" fill="var(--a)" stroke="none"/>
+<rect x="424" y="90" width="16" height="22" rx="2" fill="var(--a)" stroke="none"/>
+<rect x="446" y="90" width="16" height="22" rx="2" fill="var(--a)" stroke="none"/>
+<rect x="468" y="90" width="16" height="22" rx="2" fill="var(--a)" stroke="none"/>
+<rect x="490" y="90" width="16" height="22" rx="2" fill="var(--a)" stroke="none"/>
+<rect x="512" y="90" width="16" height="22" rx="2" fill="var(--a)" stroke="none"/>
+<rect x="534" y="90" width="16" height="22" rx="2" fill="var(--a)" stroke="none"/>
+<rect x="570" y="90" width="16" height="22" rx="2" fill="none" stroke="var(--rule)"/>
+<rect x="592" y="90" width="16" height="22" rx="2" fill="none" stroke="var(--rule)"/>
+<rect x="614" y="90" width="16" height="22" rx="2" fill="none" stroke="var(--rule)"/>
+<rect x="636" y="90" width="16" height="22" rx="2" fill="none" stroke="var(--rule)"/>
+<rect x="658" y="90" width="16" height="22" rx="2" fill="none" stroke="var(--rule)"/>
+<rect x="680" y="90" width="16" height="22" rx="2" fill="none" stroke="var(--rule)"/>
+<rect x="702" y="90" width="16" height="22" rx="2" fill="none" stroke="var(--rule)"/>
+<rect x="724" y="90" width="16" height="22" rx="2" fill="none" stroke="var(--rule)"/>
+<rect x="760" y="90" width="16" height="22" rx="2" fill="none" stroke="var(--rule)"/>
+<rect x="782" y="90" width="16" height="22" rx="2" fill="none" stroke="var(--rule)"/>
+<rect x="804" y="90" width="16" height="22" rx="2" fill="none" stroke="var(--rule)"/>
+<rect x="826" y="90" width="16" height="22" rx="2" fill="none" stroke="var(--rule)"/>
+<rect x="848" y="90" width="16" height="22" rx="2" fill="none" stroke="var(--rule)"/>
+<rect x="870" y="90" width="16" height="22" rx="2" fill="none" stroke="var(--rule)"/>
+<rect x="892" y="90" width="16" height="22" rx="2" fill="none" stroke="var(--rule)"/>
+<rect x="914" y="90" width="16" height="22" rx="2" fill="none" stroke="var(--rule)"/>
+<text x="0" y="149" class="t" text-anchor="start">Situation C</text>
+<rect x="190" y="132" width="16" height="22" rx="2" fill="none" stroke="var(--rule)"/>
+<rect x="212" y="132" width="16" height="22" rx="2" fill="none" stroke="var(--rule)"/>
+<rect x="234" y="132" width="16" height="22" rx="2" fill="none" stroke="var(--rule)"/>
+<rect x="256" y="132" width="16" height="22" rx="2" fill="none" stroke="var(--rule)"/>
+<rect x="278" y="132" width="16" height="22" rx="2" fill="none" stroke="var(--rule)"/>
+<rect x="300" y="132" width="16" height="22" rx="2" fill="none" stroke="var(--rule)"/>
+<rect x="322" y="132" width="16" height="22" rx="2" fill="none" stroke="var(--rule)"/>
+<rect x="344" y="132" width="16" height="22" rx="2" fill="none" stroke="var(--rule)"/>
+<rect x="380" y="132" width="16" height="22" rx="2" fill="var(--a)" stroke="none"/>
+<rect x="402" y="132" width="16" height="22" rx="2" fill="var(--a)" stroke="none"/>
+<rect x="424" y="132" width="16" height="22" rx="2" fill="var(--a)" stroke="none"/>
+<rect x="446" y="132" width="16" height="22" rx="2" fill="var(--a)" stroke="none"/>
+<rect x="468" y="132" width="16" height="22" rx="2" fill="var(--a)" stroke="none"/>
+<rect x="490" y="132" width="16" height="22" rx="2" fill="var(--a)" stroke="none"/>
+<rect x="512" y="132" width="16" height="22" rx="2" fill="var(--a)" stroke="none"/>
+<rect x="534" y="132" width="16" height="22" rx="2" fill="var(--a)" stroke="none"/>
+<rect x="570" y="132" width="16" height="22" rx="2" fill="var(--a)" stroke="none"/>
+<rect x="592" y="132" width="16" height="22" rx="2" fill="var(--a)" stroke="none"/>
+<rect x="614" y="132" width="16" height="22" rx="2" fill="var(--a)" stroke="none"/>
+<rect x="636" y="132" width="16" height="22" rx="2" fill="var(--a)" stroke="none"/>
+<rect x="658" y="132" width="16" height="22" rx="2" fill="var(--a)" stroke="none"/>
+<rect x="680" y="132" width="16" height="22" rx="2" fill="var(--a)" stroke="none"/>
+<rect x="702" y="132" width="16" height="22" rx="2" fill="var(--a)" stroke="none"/>
+<rect x="724" y="132" width="16" height="22" rx="2" fill="var(--a)" stroke="none"/>
+<rect x="760" y="132" width="16" height="22" rx="2" fill="none" stroke="var(--rule)"/>
+<rect x="782" y="132" width="16" height="22" rx="2" fill="none" stroke="var(--rule)"/>
+<rect x="804" y="132" width="16" height="22" rx="2" fill="none" stroke="var(--rule)"/>
+<rect x="826" y="132" width="16" height="22" rx="2" fill="none" stroke="var(--rule)"/>
+<rect x="848" y="132" width="16" height="22" rx="2" fill="none" stroke="var(--rule)"/>
+<rect x="870" y="132" width="16" height="22" rx="2" fill="none" stroke="var(--rule)"/>
+<rect x="892" y="132" width="16" height="22" rx="2" fill="none" stroke="var(--rule)"/>
+<rect x="914" y="132" width="16" height="22" rx="2" fill="none" stroke="var(--rule)"/>
+<text x="0" y="191" class="t" text-anchor="start">Situation D, kept back</text>
+<rect x="190" y="174" width="16" height="22" rx="2" fill="var(--cut)" stroke="none"/>
+<rect x="212" y="174" width="16" height="22" rx="2" fill="none" stroke="var(--rule)"/>
+<rect x="234" y="174" width="16" height="22" rx="2" fill="var(--cut)" stroke="none"/>
+<rect x="256" y="174" width="16" height="22" rx="2" fill="none" stroke="var(--rule)"/>
+<rect x="278" y="174" width="16" height="22" rx="2" fill="var(--cut)" stroke="none"/>
+<rect x="300" y="174" width="16" height="22" rx="2" fill="none" stroke="var(--rule)"/>
+<rect x="322" y="174" width="16" height="22" rx="2" fill="none" stroke="var(--rule)"/>
+<rect x="344" y="174" width="16" height="22" rx="2" fill="var(--cut)" stroke="none"/>
+<rect x="380" y="174" width="16" height="22" rx="2" fill="none" stroke="var(--rule)"/>
+<rect x="402" y="174" width="16" height="22" rx="2" fill="none" stroke="var(--rule)"/>
+<rect x="424" y="174" width="16" height="22" rx="2" fill="none" stroke="var(--rule)"/>
+<rect x="446" y="174" width="16" height="22" rx="2" fill="var(--cut)" stroke="none"/>
+<rect x="468" y="174" width="16" height="22" rx="2" fill="none" stroke="var(--rule)"/>
+<rect x="490" y="174" width="16" height="22" rx="2" fill="none" stroke="var(--rule)"/>
+<rect x="512" y="174" width="16" height="22" rx="2" fill="none" stroke="var(--rule)"/>
+<rect x="534" y="174" width="16" height="22" rx="2" fill="var(--cut)" stroke="none"/>
+<rect x="570" y="174" width="16" height="22" rx="2" fill="none" stroke="var(--rule)"/>
+<rect x="592" y="174" width="16" height="22" rx="2" fill="var(--cut)" stroke="none"/>
+<rect x="614" y="174" width="16" height="22" rx="2" fill="var(--cut)" stroke="none"/>
+<rect x="636" y="174" width="16" height="22" rx="2" fill="none" stroke="var(--rule)"/>
+<rect x="658" y="174" width="16" height="22" rx="2" fill="none" stroke="var(--rule)"/>
+<rect x="680" y="174" width="16" height="22" rx="2" fill="none" stroke="var(--rule)"/>
+<rect x="702" y="174" width="16" height="22" rx="2" fill="none" stroke="var(--rule)"/>
+<rect x="724" y="174" width="16" height="22" rx="2" fill="none" stroke="var(--rule)"/>
+<rect x="760" y="174" width="16" height="22" rx="2" fill="var(--cut)" stroke="none"/>
+<rect x="782" y="174" width="16" height="22" rx="2" fill="var(--cut)" stroke="none"/>
+<rect x="804" y="174" width="16" height="22" rx="2" fill="var(--cut)" stroke="none"/>
+<rect x="826" y="174" width="16" height="22" rx="2" fill="var(--cut)" stroke="none"/>
+<rect x="848" y="174" width="16" height="22" rx="2" fill="var(--cut)" stroke="none"/>
+<rect x="870" y="174" width="16" height="22" rx="2" fill="var(--cut)" stroke="none"/>
+<rect x="892" y="174" width="16" height="22" rx="2" fill="var(--cut)" stroke="none"/>
+<rect x="914" y="174" width="16" height="22" rx="2" fill="var(--cut)" stroke="none"/>
+<text x="950" y="65" class="m" text-anchor="start">16 of 196 lines</text>
+<text x="950" y="107" class="m" text-anchor="start">shares 8 lines with A</text>
+<text x="950" y="149" class="m" text-anchor="start">shares 8 with A, 8 with B</text>
+<text x="950" y="191" class="m" text-anchor="start">half of them brand new</text>
+<text x="0" y="268" class="t" text-anchor="start">The stream</text>
+<rect x="0.0" y="284" width="28.1" height="34" rx="2" fill="var(--a)" opacity="1"/>
+<text x="14.1" y="307" text-anchor="middle" style="fill:var(--bg)">A</text>
+<rect x="30.1" y="284" width="28.1" height="34" rx="2" fill="var(--a)" opacity="0.68"/>
+<text x="44.2" y="307" text-anchor="middle" style="fill:var(--bg)">B</text>
+<rect x="60.3" y="284" width="28.1" height="34" rx="2" fill="var(--a)" opacity="0.4"/>
+<text x="74.3" y="307" text-anchor="middle" style="fill:var(--ink)">C</text>
+<rect x="90.4" y="284" width="28.1" height="34" rx="2" fill="var(--a)" opacity="1"/>
+<text x="104.5" y="307" text-anchor="middle" style="fill:var(--bg)">A</text>
+<rect x="120.5" y="284" width="28.1" height="34" rx="2" fill="var(--a)" opacity="0.68"/>
+<text x="134.6" y="307" text-anchor="middle" style="fill:var(--bg)">B</text>
+<rect x="150.6" y="284" width="28.1" height="34" rx="2" fill="var(--a)" opacity="0.4"/>
+<text x="164.7" y="307" text-anchor="middle" style="fill:var(--ink)">C</text>
+<rect x="180.8" y="284" width="28.1" height="34" rx="2" fill="var(--a)" opacity="1"/>
+<text x="194.8" y="307" text-anchor="middle" style="fill:var(--bg)">A</text>
+<rect x="210.9" y="284" width="28.1" height="34" rx="2" fill="var(--a)" opacity="0.68"/>
+<text x="225.0" y="307" text-anchor="middle" style="fill:var(--bg)">B</text>
+<rect x="241.0" y="284" width="28.1" height="34" rx="2" fill="var(--a)" opacity="0.4"/>
+<text x="255.1" y="307" text-anchor="middle" style="fill:var(--ink)">C</text>
+<rect x="271.2" y="284" width="28.1" height="34" rx="2" fill="var(--a)" opacity="1"/>
+<text x="285.2" y="307" text-anchor="middle" style="fill:var(--bg)">A</text>
+<rect x="301.3" y="284" width="28.1" height="34" rx="2" fill="var(--a)" opacity="0.68"/>
+<text x="315.4" y="307" text-anchor="middle" style="fill:var(--bg)">B</text>
+<rect x="331.4" y="284" width="28.1" height="34" rx="2" fill="var(--a)" opacity="0.4"/>
+<text x="345.5" y="307" text-anchor="middle" style="fill:var(--ink)">C</text>
+<rect x="361.6" y="284" width="28.1" height="34" rx="2" fill="var(--a)" opacity="1"/>
+<text x="375.6" y="307" text-anchor="middle" style="fill:var(--bg)">A</text>
+<rect x="391.7" y="284" width="28.1" height="34" rx="2" fill="var(--a)" opacity="0.68"/>
+<text x="405.8" y="307" text-anchor="middle" style="fill:var(--bg)">B</text>
+<rect x="421.8" y="284" width="28.1" height="34" rx="2" fill="var(--a)" opacity="0.4"/>
+<text x="435.9" y="307" text-anchor="middle" style="fill:var(--ink)">C</text>
+<rect x="451.9" y="284" width="28.1" height="34" rx="2" fill="var(--a)" opacity="1"/>
+<text x="466.0" y="307" text-anchor="middle" style="fill:var(--bg)">A</text>
+<rect x="482.1" y="284" width="28.1" height="34" rx="2" fill="var(--a)" opacity="0.68"/>
+<text x="496.1" y="307" text-anchor="middle" style="fill:var(--bg)">B</text>
+<rect x="512.2" y="284" width="28.1" height="34" rx="2" fill="var(--a)" opacity="0.4"/>
+<text x="526.3" y="307" text-anchor="middle" style="fill:var(--ink)">C</text>
+<rect x="542.3" y="284" width="28.1" height="34" rx="2" fill="var(--a)" opacity="1"/>
+<text x="556.4" y="307" text-anchor="middle" style="fill:var(--bg)">A</text>
+<rect x="572.5" y="284" width="28.1" height="34" rx="2" fill="var(--a)" opacity="0.68"/>
+<text x="586.5" y="307" text-anchor="middle" style="fill:var(--bg)">B</text>
+<rect x="602.6" y="284" width="28.1" height="34" rx="2" fill="var(--a)" opacity="0.4"/>
+<text x="616.7" y="307" text-anchor="middle" style="fill:var(--ink)">C</text>
+<rect x="632.7" y="284" width="28.1" height="34" rx="2" fill="var(--a)" opacity="1"/>
+<text x="646.8" y="307" text-anchor="middle" style="fill:var(--bg)">A</text>
+<rect x="662.9" y="284" width="28.1" height="34" rx="2" fill="var(--a)" opacity="0.68"/>
+<text x="676.9" y="307" text-anchor="middle" style="fill:var(--bg)">B</text>
+<rect x="693.0" y="284" width="28.1" height="34" rx="2" fill="var(--a)" opacity="0.4"/>
+<text x="707.1" y="307" text-anchor="middle" style="fill:var(--ink)">C</text>
+<rect x="723.1" y="284" width="28.1" height="34" rx="2" fill="var(--a)" opacity="1"/>
+<text x="737.2" y="307" text-anchor="middle" style="fill:var(--bg)">A</text>
+<rect x="753.2" y="284" width="28.1" height="34" rx="2" fill="var(--a)" opacity="0.68"/>
+<text x="767.3" y="307" text-anchor="middle" style="fill:var(--bg)">B</text>
+<rect x="783.4" y="284" width="28.1" height="34" rx="2" fill="var(--a)" opacity="0.4"/>
+<text x="797.4" y="307" text-anchor="middle" style="fill:var(--ink)">C</text>
+<rect x="813.5" y="284" width="28.1" height="34" rx="2" fill="var(--a)" opacity="1"/>
+<text x="827.6" y="307" text-anchor="middle" style="fill:var(--bg)">A</text>
+<rect x="843.6" y="284" width="28.1" height="34" rx="2" fill="var(--a)" opacity="0.68"/>
+<text x="857.7" y="307" text-anchor="middle" style="fill:var(--bg)">B</text>
+<rect x="873.8" y="284" width="28.1" height="34" rx="2" fill="var(--a)" opacity="0.4"/>
+<text x="887.8" y="307" text-anchor="middle" style="fill:var(--ink)">C</text>
+<rect x="903.9" y="284" width="28.1" height="34" rx="2" fill="var(--a)" opacity="1"/>
+<text x="918.0" y="307" text-anchor="middle" style="fill:var(--bg)">A</text>
+<rect x="934.0" y="284" width="28.1" height="34" rx="2" fill="var(--a)" opacity="0.68"/>
+<text x="948.1" y="307" text-anchor="middle" style="fill:var(--bg)">B</text>
+<rect x="964.2" y="284" width="28.1" height="34" rx="2" fill="var(--a)" opacity="0.4"/>
+<text x="978.2" y="307" text-anchor="middle" style="fill:var(--ink)">C</text>
+<rect x="994.3" y="284" width="28.1" height="34" rx="2" fill="var(--a)" opacity="1"/>
+<text x="1008.4" y="307" text-anchor="middle" style="fill:var(--bg)">A</text>
+<rect x="1024.4" y="284" width="28.1" height="34" rx="2" fill="var(--a)" opacity="0.68"/>
+<text x="1038.5" y="307" text-anchor="middle" style="fill:var(--bg)">B</text>
+<rect x="1054.5" y="284" width="28.1" height="34" rx="2" fill="var(--a)" opacity="0.4"/>
+<text x="1068.6" y="307" text-anchor="middle" style="fill:var(--ink)">C</text>
+<rect x="1123.8" y="284" width="30.1" height="34" rx="2" fill="var(--cut)"/><text x="1138.9" y="307" text-anchor="middle" style="fill:var(--bg)">D</text>
+<path d="M0.0 330v7H88.4v-7" fill="none" stroke="var(--soft)"/><text x="0" y="357" class="m" text-anchor="start">1,000 steps each</text>
+<path d="M90.4 330v7H1082.7v-7" fill="none" stroke="var(--soft)"/><text x="632.7272727272727" y="357" class="m" text-anchor="middle">eleven more rounds of the same three situations, 36,000 steps in all</text>
+<text x="1160" y="357" class="m" text-anchor="end">first time ever</text>
+</svg></div>
+<p class="note">Only the 32 lines that carry clear pixels are drawn. Each situation also has its own 64 faint lines. The network is never told which situation is on or when it changes.</p>
+</div></section>
+
+<section class="band field" id="plan"><div class="in">
+<h2>The whole network on one page</h2>
+<div class="scroll" style="margin-top:34px"><svg class="dia" viewBox="0 0 1160 520" style="min-width:940px" role="img" aria-label="Diagram of the network: inputs, selector, three beds of first-layer neurons with one at work, shared second layer, outputs, and the rules that act on them">
+<defs><marker id="ah" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--soft)"/></marker><marker id="rd" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--cut)"/></marker></defs>
+<rect x="6" y="76.0" width="14" height="4.4" fill="var(--gray)"/>
+<rect x="6" y="84.6" width="44" height="4.4" fill="var(--a)"/>
+<rect x="6" y="93.2" width="14" height="4.4" fill="var(--gray)"/>
+<rect x="6" y="101.8" width="44" height="4.4" fill="var(--a)"/>
+<rect x="6" y="110.4" width="14" height="4.4" fill="var(--gray)"/>
+<rect x="6" y="119.0" width="44" height="4.4" fill="var(--a)"/>
+<rect x="6" y="127.6" width="14" height="4.4" fill="var(--gray)"/>
+<rect x="6" y="136.2" width="44" height="4.4" fill="var(--a)"/>
+<rect x="6" y="144.8" width="14" height="4.4" fill="var(--gray)"/>
+<rect x="6" y="153.4" width="14" height="4.4" fill="var(--gray)"/>
+<rect x="6" y="162.0" width="14" height="4.4" fill="var(--gray)"/>
+<rect x="6" y="170.6" width="44" height="4.4" fill="var(--a)"/>
+<rect x="6" y="179.2" width="14" height="4.4" fill="var(--gray)"/>
+<rect x="6" y="187.8" width="14" height="4.4" fill="var(--gray)"/>
+<rect x="6" y="196.4" width="44" height="4.4" fill="var(--a)"/>
+<rect x="6" y="205.0" width="44" height="4.4" fill="var(--a)"/>
+<rect x="6" y="213.6" width="44" height="4.4" fill="var(--a)"/>
+<rect x="6" y="222.2" width="14" height="4.4" fill="var(--gray)"/>
+<rect x="6" y="230.8" width="14" height="4.4" fill="var(--gray)"/>
+<rect x="6" y="239.4" width="14" height="4.4" fill="var(--gray)"/>
+<rect x="6" y="248.0" width="44" height="4.4" fill="var(--a)"/>
+<rect x="6" y="256.6" width="14" height="4.4" fill="var(--gray)"/>
+<rect x="6" y="265.2" width="44" height="4.4" fill="var(--a)"/>
+<rect x="6" y="273.8" width="14" height="4.4" fill="var(--gray)"/>
+<rect x="6" y="282.4" width="44" height="4.4" fill="var(--a)"/>
+<rect x="6" y="291.0" width="14" height="4.4" fill="var(--gray)"/>
+<rect x="6" y="299.6" width="44" height="4.4" fill="var(--a)"/>
+<rect x="6" y="308.2" width="44" height="4.4" fill="var(--a)"/>
+<rect x="6" y="316.8" width="14" height="4.4" fill="var(--gray)"/>
+<rect x="6" y="325.4" width="14" height="4.4" fill="var(--gray)"/>
+<rect x="6" y="334.0" width="14" height="4.4" fill="var(--gray)"/>
+<rect x="6" y="342.6" width="44" height="4.4" fill="var(--a)"/>
+<rect x="6" y="351.2" width="14" height="4.4" fill="var(--gray)"/>
+<rect x="6" y="359.8" width="14" height="4.4" fill="var(--gray)"/>
+<text x="0" y="28" class="t" text-anchor="start">196 inputs</text>
+<text x="0" y="50" class="m" text-anchor="start">some help, most are noise</text>
+<rect x="150" y="70" width="104" height="304" rx="4" fill="none" stroke="var(--rule)" stroke-width="1.5"/>
+<text x="202" y="196" class="t" text-anchor="middle">Selector</text>
+<text x="202" y="220" class="m" text-anchor="middle">switches</text>
+<text x="202" y="240" class="m" text-anchor="middle">noise off,</text>
+<text x="202" y="260" class="m" text-anchor="middle">knows sets</text>
+<path d="M66 222H144" fill="none" stroke="var(--soft)" stroke-width="1.6" marker-end="url(#ah)" />
+<text x="330" y="28" class="t" text-anchor="start">First layer: 40 neurons for each set</text>
+<path d="M335.0 130L346.0 96" stroke="var(--a)" stroke-width="2" opacity="1"/><path d="M343.4 130L354.4 96" stroke="var(--a)" stroke-width="2" opacity="1"/><path d="M351.8 130L362.8 96" stroke="var(--a)" stroke-width="2" opacity="1"/><path d="M360.2 130L371.2 96" stroke="var(--a)" stroke-width="2" opacity="1"/><path d="M368.6 130L379.6 96" stroke="var(--a)" stroke-width="2" opacity="1"/><path d="M377.0 130L388.0 96" stroke="var(--a)" stroke-width="2" opacity="1"/><path d="M385.4 130L396.4 96" stroke="var(--a)" stroke-width="2" opacity="1"/><path d="M393.8 130L404.8 96" stroke="var(--a)" stroke-width="2" opacity="1"/><path d="M402.2 130L413.2 96" stroke="var(--a)" stroke-width="2" opacity="1"/><path d="M410.6 130l3 -6" stroke="var(--cut)" stroke-width="2.6"/><path d="M419.0 130L430.0 96" stroke="var(--a)" stroke-width="2" opacity="1"/><path d="M427.4 130L438.4 96" stroke="var(--a)" stroke-width="2" opacity="1"/><path d="M435.8 130L446.8 96" stroke="var(--a)" stroke-width="2" opacity="1"/><path d="M444.2 130L455.2 96" stroke="var(--a)" stroke-width="2" opacity="1"/><path d="M452.6 130L463.6 96" stroke="var(--a)" stroke-width="2" opacity="1"/><path d="M461.0 130L472.0 96" stroke="var(--a)" stroke-width="2" opacity="1"/><path d="M469.4 130L480.4 96" stroke="var(--a)" stroke-width="2" opacity="1"/><path d="M477.8 130L488.8 96" stroke="var(--a)" stroke-width="2" opacity="1"/><path d="M486.2 130L497.2 96" stroke="var(--a)" stroke-width="2" opacity="1"/><path d="M494.6 130L505.6 96" stroke="var(--a)" stroke-width="2" opacity="1"/><path d="M503.0 130L514.0 96" stroke="var(--a)" stroke-width="2" opacity="1"/><path d="M511.4 130L522.4 96" stroke="var(--a)" stroke-width="2" opacity="1"/><path d="M519.8 130L530.8 96" stroke="var(--a)" stroke-width="2" opacity="1"/><path d="M528.2 130l3 -6" stroke="var(--cut)" stroke-width="2.6"/><path d="M536.6 130L547.6 96" stroke="var(--a)" stroke-width="2" opacity="1"/><path d="M545.0 130L556.0 96" stroke="var(--a)" stroke-width="2" opacity="1"/><path d="M553.4 130L564.4 96" stroke="var(--a)" stroke-width="2" opacity="1"/><path d="M561.8 130L572.8 96" stroke="var(--a)" stroke-width="2" opacity="1"/><path d="M570.2 130L581.2 96" stroke="var(--a)" stroke-width="2" opacity="1"/><path d="M578.6 130L589.6 96" stroke="var(--a)" stroke-width="2" opacity="1"/><path d="M587.0 130L598.0 96" stroke="var(--a)" stroke-width="2" opacity="1"/><path d="M595.4 130L606.4 96" stroke="var(--a)" stroke-width="2" opacity="1"/><path d="M603.8 130L614.8 96" stroke="var(--a)" stroke-width="2" opacity="1"/><path d="M612.2 130L623.2 96" stroke="var(--a)" stroke-width="2" opacity="1"/><path d="M620.6 130L631.6 96" stroke="var(--a)" stroke-width="2" opacity="1"/><path d="M629.0 130L640.0 96" stroke="var(--a)" stroke-width="2" opacity="1"/><path d="M637.4 130L648.4 96" stroke="var(--a)" stroke-width="2" opacity="1"/><path d="M645.8 130L656.8 96" stroke="var(--a)" stroke-width="2" opacity="1"/><path d="M654.2 130L665.2 96" stroke="var(--a)" stroke-width="2" opacity="1"/><path d="M662.6 130L673.6 96" stroke="var(--a)" stroke-width="2" opacity="1"/><path d="M330 131H679.0" stroke="var(--ink)" stroke-width="3" opacity="1"/>
+<text x="330" y="154" class="t" text-anchor="start">Set 1, at work</text>
+<path d="M260 222C290 222 290 114 322 114" fill="none" stroke="var(--soft)" stroke-width="1.6" marker-end="url(#ah)" />
+<path d="M335.0 238L346.0 204" stroke="var(--a)" stroke-width="2" opacity="0.38"/><path d="M343.4 238L354.4 204" stroke="var(--a)" stroke-width="2" opacity="0.38"/><path d="M351.8 238L362.8 204" stroke="var(--a)" stroke-width="2" opacity="0.38"/><path d="M360.2 238L371.2 204" stroke="var(--a)" stroke-width="2" opacity="0.38"/><path d="M368.6 238l3 -6" stroke="var(--cut)" stroke-width="2.6"/><path d="M377.0 238L388.0 204" stroke="var(--a)" stroke-width="2" opacity="0.38"/><path d="M385.4 238L396.4 204" stroke="var(--a)" stroke-width="2" opacity="0.38"/><path d="M393.8 238L404.8 204" stroke="var(--a)" stroke-width="2" opacity="0.38"/><path d="M402.2 238L413.2 204" stroke="var(--a)" stroke-width="2" opacity="0.38"/><path d="M410.6 238L421.6 204" stroke="var(--a)" stroke-width="2" opacity="0.38"/><path d="M419.0 238L430.0 204" stroke="var(--a)" stroke-width="2" opacity="0.38"/><path d="M427.4 238L438.4 204" stroke="var(--a)" stroke-width="2" opacity="0.38"/><path d="M435.8 238L446.8 204" stroke="var(--a)" stroke-width="2" opacity="0.38"/><path d="M444.2 238L455.2 204" stroke="var(--a)" stroke-width="2" opacity="0.38"/><path d="M452.6 238L463.6 204" stroke="var(--a)" stroke-width="2" opacity="0.38"/><path d="M461.0 238L472.0 204" stroke="var(--a)" stroke-width="2" opacity="0.38"/><path d="M469.4 238L480.4 204" stroke="var(--a)" stroke-width="2" opacity="0.38"/><path d="M477.8 238l3 -6" stroke="var(--cut)" stroke-width="2.6"/><path d="M486.2 238L497.2 204" stroke="var(--a)" stroke-width="2" opacity="0.38"/><path d="M494.6 238L505.6 204" stroke="var(--a)" stroke-width="2" opacity="0.38"/><path d="M503.0 238L514.0 204" stroke="var(--a)" stroke-width="2" opacity="0.38"/><path d="M511.4 238L522.4 204" stroke="var(--a)" stroke-width="2" opacity="0.38"/><path d="M519.8 238L530.8 204" stroke="var(--a)" stroke-width="2" opacity="0.38"/><path d="M528.2 238L539.2 204" stroke="var(--a)" stroke-width="2" opacity="0.38"/><path d="M536.6 238L547.6 204" stroke="var(--a)" stroke-width="2" opacity="0.38"/><path d="M545.0 238L556.0 204" stroke="var(--a)" stroke-width="2" opacity="0.38"/><path d="M553.4 238L564.4 204" stroke="var(--a)" stroke-width="2" opacity="0.38"/><path d="M561.8 238L572.8 204" stroke="var(--a)" stroke-width="2" opacity="0.38"/><path d="M570.2 238L581.2 204" stroke="var(--a)" stroke-width="2" opacity="0.38"/><path d="M578.6 238L589.6 204" stroke="var(--a)" stroke-width="2" opacity="0.38"/><path d="M587.0 238l3 -6" stroke="var(--cut)" stroke-width="2.6"/><path d="M595.4 238L606.4 204" stroke="var(--a)" stroke-width="2" opacity="0.38"/><path d="M603.8 238L614.8 204" stroke="var(--a)" stroke-width="2" opacity="0.38"/><path d="M612.2 238L623.2 204" stroke="var(--a)" stroke-width="2" opacity="0.38"/><path d="M620.6 238L631.6 204" stroke="var(--a)" stroke-width="2" opacity="0.38"/><path d="M629.0 238L640.0 204" stroke="var(--a)" stroke-width="2" opacity="0.38"/><path d="M637.4 238L648.4 204" stroke="var(--a)" stroke-width="2" opacity="0.38"/><path d="M645.8 238L656.8 204" stroke="var(--a)" stroke-width="2" opacity="0.38"/><path d="M654.2 238L665.2 204" stroke="var(--a)" stroke-width="2" opacity="0.38"/><path d="M662.6 238L673.6 204" stroke="var(--a)" stroke-width="2" opacity="0.38"/><path d="M330 239H679.0" stroke="var(--ink)" stroke-width="3" opacity="0.38"/>
+<text x="330" y="262" class="m" text-anchor="start">Set 2, resting</text>
+<path d="M260 222C290 222 290 222 322 222" fill="none" stroke="var(--soft)" stroke-width="1.6" marker-end="url(#ah)" stroke-dasharray="5 5" opacity=".6"/>
+<path d="M335.0 346L346.0 312" stroke="var(--a)" stroke-width="2" opacity="0.38"/><path d="M343.4 346L354.4 312" stroke="var(--a)" stroke-width="2" opacity="0.38"/><path d="M351.8 346L362.8 312" stroke="var(--a)" stroke-width="2" opacity="0.38"/><path d="M360.2 346L371.2 312" stroke="var(--a)" stroke-width="2" opacity="0.38"/><path d="M368.6 346L379.6 312" stroke="var(--a)" stroke-width="2" opacity="0.38"/><path d="M377.0 346L388.0 312" stroke="var(--a)" stroke-width="2" opacity="0.38"/><path d="M385.4 346L396.4 312" stroke="var(--a)" stroke-width="2" opacity="0.38"/><path d="M393.8 346L404.8 312" stroke="var(--a)" stroke-width="2" opacity="0.38"/><path d="M402.2 346L413.2 312" stroke="var(--a)" stroke-width="2" opacity="0.38"/><path d="M410.6 346L421.6 312" stroke="var(--a)" stroke-width="2" opacity="0.38"/><path d="M419.0 346L430.0 312" stroke="var(--a)" stroke-width="2" opacity="0.38"/><path d="M427.4 346L438.4 312" stroke="var(--a)" stroke-width="2" opacity="0.38"/><path d="M435.8 346l3 -6" stroke="var(--cut)" stroke-width="2.6"/><path d="M444.2 346L455.2 312" stroke="var(--a)" stroke-width="2" opacity="0.38"/><path d="M452.6 346L463.6 312" stroke="var(--a)" stroke-width="2" opacity="0.38"/><path d="M461.0 346L472.0 312" stroke="var(--a)" stroke-width="2" opacity="0.38"/><path d="M469.4 346L480.4 312" stroke="var(--a)" stroke-width="2" opacity="0.38"/><path d="M477.8 346L488.8 312" stroke="var(--a)" stroke-width="2" opacity="0.38"/><path d="M486.2 346L497.2 312" stroke="var(--a)" stroke-width="2" opacity="0.38"/><path d="M494.6 346L505.6 312" stroke="var(--a)" stroke-width="2" opacity="0.38"/><path d="M503.0 346L514.0 312" stroke="var(--a)" stroke-width="2" opacity="0.38"/><path d="M511.4 346L522.4 312" stroke="var(--a)" stroke-width="2" opacity="0.38"/><path d="M519.8 346L530.8 312" stroke="var(--a)" stroke-width="2" opacity="0.38"/><path d="M528.2 346L539.2 312" stroke="var(--a)" stroke-width="2" opacity="0.38"/><path d="M536.6 346L547.6 312" stroke="var(--a)" stroke-width="2" opacity="0.38"/><path d="M545.0 346L556.0 312" stroke="var(--a)" stroke-width="2" opacity="0.38"/><path d="M553.4 346L564.4 312" stroke="var(--a)" stroke-width="2" opacity="0.38"/><path d="M561.8 346L572.8 312" stroke="var(--a)" stroke-width="2" opacity="0.38"/><path d="M570.2 346L581.2 312" stroke="var(--a)" stroke-width="2" opacity="0.38"/><path d="M578.6 346L589.6 312" stroke="var(--a)" stroke-width="2" opacity="0.38"/><path d="M587.0 346L598.0 312" stroke="var(--a)" stroke-width="2" opacity="0.38"/><path d="M595.4 346L606.4 312" stroke="var(--a)" stroke-width="2" opacity="0.38"/><path d="M603.8 346L614.8 312" stroke="var(--a)" stroke-width="2" opacity="0.38"/><path d="M612.2 346L623.2 312" stroke="var(--a)" stroke-width="2" opacity="0.38"/><path d="M620.6 346L631.6 312" stroke="var(--a)" stroke-width="2" opacity="0.38"/><path d="M629.0 346L640.0 312" stroke="var(--a)" stroke-width="2" opacity="0.38"/><path d="M637.4 346L648.4 312" stroke="var(--a)" stroke-width="2" opacity="0.38"/><path d="M645.8 346L656.8 312" stroke="var(--a)" stroke-width="2" opacity="0.38"/><path d="M654.2 346L665.2 312" stroke="var(--a)" stroke-width="2" opacity="0.38"/><path d="M662.6 346L673.6 312" stroke="var(--a)" stroke-width="2" opacity="0.38"/><path d="M330 347H679.0" stroke="var(--ink)" stroke-width="3" opacity="0.38"/>
+<text x="330" y="370" class="m" text-anchor="start">Set 3, resting</text>
+<path d="M260 222C290 222 290 330 322 330" fill="none" stroke="var(--soft)" stroke-width="1.6" marker-end="url(#ah)" stroke-dasharray="5 5" opacity=".6"/>
+<text x="770" y="28" class="t" text-anchor="start">Second layer, shared</text>
+<text x="770" y="50" class="m" text-anchor="start">44 neurons, 10 more per new set</text>
+<path d="M775.0 130L786.0 96" stroke="var(--a)" stroke-width="2" opacity="1"/><path d="M783.4 130L794.4 96" stroke="var(--a)" stroke-width="2" opacity="1"/><path d="M791.8 130L802.8 96" stroke="var(--a)" stroke-width="2" opacity="1"/><path d="M800.2 130l3 -6" stroke="var(--cut)" stroke-width="2.6"/><path d="M808.6 130L819.6 96" stroke="var(--a)" stroke-width="2" opacity="1"/><path d="M817.0 130L828.0 96" stroke="var(--a)" stroke-width="2" opacity="1"/><path d="M825.4 130L836.4 96" stroke="var(--a)" stroke-width="2" opacity="1"/><path d="M833.8 130L844.8 96" stroke="var(--a)" stroke-width="2" opacity="1"/><path d="M842.2 130l3 -6" stroke="var(--cut)" stroke-width="2.6"/><path d="M850.6 130L861.6 96" stroke="var(--a)" stroke-width="2" opacity="1"/><path d="M859.0 130L870.0 96" stroke="var(--a)" stroke-width="2" opacity="1"/><path d="M867.4 130L878.4 96" stroke="var(--a)" stroke-width="2" opacity="1"/><path d="M875.8 130L886.8 96" stroke="var(--a)" stroke-width="2" opacity="1"/><path d="M884.2 130L895.2 96" stroke="var(--a)" stroke-width="2" opacity="1"/><path d="M892.6 130L903.6 96" stroke="var(--a)" stroke-width="2" opacity="1"/><path d="M901.0 130L912.0 96" stroke="var(--a)" stroke-width="2" opacity="1"/><path d="M909.4 130L920.4 96" stroke="var(--a)" stroke-width="2" opacity="1"/><path d="M917.8 130L928.8 96" stroke="var(--a)" stroke-width="2" opacity="1"/><path d="M926.2 130L937.2 96" stroke="var(--a)" stroke-width="2" opacity="1"/><path d="M934.6 130L945.6 96" stroke="var(--a)" stroke-width="2" opacity="1"/><path d="M943.0 130L954.0 96" stroke="var(--a)" stroke-width="2" opacity="1"/><path d="M951.4 130l3 -6" stroke="var(--cut)" stroke-width="2.6"/><path d="M959.8 130L970.8 96" stroke="var(--a)" stroke-width="2" opacity="1"/><path d="M968.2 130L979.2 96" stroke="var(--a)" stroke-width="2" opacity="1"/><path d="M976.6 130L987.6 96" stroke="var(--a)" stroke-width="2" opacity="1"/><path d="M985.0 130L996.0 96" stroke="var(--a)" stroke-width="2" opacity="1"/><path d="M993.4 130L1004.4 96" stroke="var(--a)" stroke-width="2" opacity="1"/><path d="M1001.8 130L1012.8 96" stroke="var(--a)" stroke-width="2" opacity="1"/><path d="M1010.2 130L1021.2 96" stroke="var(--a)" stroke-width="2" opacity="1"/><path d="M1018.6 130L1029.6 96" stroke="var(--a)" stroke-width="2" opacity="1"/><path d="M770 131H1035.0" stroke="var(--ink)" stroke-width="3" opacity="1"/>
+<path d="M775.0 190L786.0 156" stroke="var(--a)" stroke-width="2" opacity="1"/><path d="M783.4 190L794.4 156" stroke="var(--a)" stroke-width="2" opacity="1"/><path d="M791.8 190l3 -6" stroke="var(--cut)" stroke-width="2.6"/><path d="M800.2 190L811.2 156" stroke="var(--a)" stroke-width="2" opacity="1"/><path d="M808.6 190L819.6 156" stroke="var(--a)" stroke-width="2" opacity="1"/><path d="M817.0 190L828.0 156" stroke="var(--a)" stroke-width="2" opacity="1"/><path d="M825.4 190L836.4 156" stroke="var(--a)" stroke-width="2" opacity="1"/><path d="M833.8 190L844.8 156" stroke="var(--a)" stroke-width="2" opacity="1"/><path d="M842.2 190L853.2 156" stroke="var(--a)" stroke-width="2" opacity="1"/><path d="M850.6 190L861.6 156" stroke="var(--a)" stroke-width="2" opacity="1"/><path d="M859.0 190L870.0 156" stroke="var(--a)" stroke-width="2" opacity="1"/><path d="M867.4 190L878.4 156" stroke="var(--a)" stroke-width="2" opacity="1"/><path d="M875.8 190L886.8 156" stroke="var(--a)" stroke-width="2" opacity="1"/><path d="M884.2 190l3 -6" stroke="var(--cut)" stroke-width="2.6"/><path d="M892.6 190L903.6 156" stroke="var(--a)" stroke-width="2" opacity="1"/><path d="M901.0 190L912.0 156" stroke="var(--a)" stroke-width="2" opacity="1"/><path d="M909.4 190L920.4 156" stroke="var(--a)" stroke-width="2" opacity="1"/><path d="M917.8 190L928.8 156" stroke="var(--a)" stroke-width="2" opacity="1"/><path d="M926.2 190L937.2 156" stroke="var(--a)" stroke-width="2" opacity="1"/><path d="M934.6 190L945.6 156" stroke="var(--a)" stroke-width="2" opacity="1"/><path d="M943.0 190L954.0 156" stroke="var(--a)" stroke-width="2" opacity="1"/><path d="M951.4 190L962.4 156" stroke="var(--a)" stroke-width="2" opacity="1"/><path d="M959.8 190L970.8 156" stroke="var(--a)" stroke-width="2" opacity="1"/><path d="M968.2 190L979.2 156" stroke="var(--a)" stroke-width="2" opacity="1"/><path d="M770 191H984.6" stroke="var(--ink)" stroke-width="3" opacity="1"/>
+<path d="M700 114C730 114 735 150 760 150" fill="none" stroke="var(--soft)" stroke-width="1.6" marker-end="url(#ah)" />
+<text x="770" y="222" class="m" text-anchor="start">Layer norm keeps a ghost trace</text>
+<text x="770" y="242" class="m" text-anchor="start">of what was pruned</text>
+<text x="1090" y="28" class="t" text-anchor="start">10 labels</text>
+<circle cx="1108" cy="84" r="6" fill="none" stroke="var(--a)" stroke-width="1.8"/>
+<circle cx="1108" cy="101" r="6" fill="none" stroke="var(--a)" stroke-width="1.8"/>
+<circle cx="1108" cy="118" r="6" fill="none" stroke="var(--a)" stroke-width="1.8"/>
+<circle cx="1108" cy="135" r="6" fill="var(--a)" stroke="var(--a)" stroke-width="1.8"/>
+<circle cx="1108" cy="152" r="6" fill="none" stroke="var(--a)" stroke-width="1.8"/>
+<circle cx="1108" cy="169" r="6" fill="none" stroke="var(--a)" stroke-width="1.8"/>
+<circle cx="1108" cy="186" r="6" fill="none" stroke="var(--a)" stroke-width="1.8"/>
+<circle cx="1108" cy="203" r="6" fill="none" stroke="var(--a)" stroke-width="1.8"/>
+<circle cx="1108" cy="220" r="6" fill="none" stroke="var(--a)" stroke-width="1.8"/>
+<circle cx="1108" cy="237" r="6" fill="none" stroke="var(--a)" stroke-width="1.8"/>
+<path d="M1040 150H1092" fill="none" stroke="var(--soft)" stroke-width="1.6" marker-end="url(#ah)" />
+<text x="770" y="306" class="t" text-anchor="start">Is the loss higher than usual?</text>
+<text x="770" y="328" class="m" text-anchor="start">Outputs learn faster,</text>
+<text x="770" y="348" class="m" text-anchor="start">hidden layers slower.</text>
+<path d="M1108 252V322H1000" fill="none" stroke="var(--soft)" stroke-width="1.6" marker-end="url(#ah)" />
+<text x="330" y="424" class="t" text-anchor="start">New set?</text>
+<text x="330" y="446" class="m" text-anchor="start">Learn it on a draft, then</text>
+<text x="330" y="466" class="m" text-anchor="start">graft the 40 best neurons</text>
+<text x="330" y="486" class="m" text-anchor="start">into a new bed.</text>
+<path d="M202 380V432H322" fill="none" stroke="var(--soft)" stroke-width="1.6" marker-end="url(#ah)" />
+<text x="600" y="424" class="t" text-anchor="start">Idle for a whole round?</text>
+<text x="600" y="446" class="m" text-anchor="start">Every 100 steps the least</text>
+<text x="600" y="466" class="m" text-anchor="start">useful neurons are cut.</text>
+<path d="M592 432H560V362" fill="none" stroke="var(--cut)" stroke-width="2" marker-end="url(#rd)" />
+<path d="M700 402C700 300 735 260 768 200" fill="none" stroke="var(--cut)" stroke-width="2" marker-end="url(#rd)" />
+</svg></div>
+<div class="two" style="margin-top:34px">
+<div><h3 style="margin-top:0">One step of its life</h3>
+<ol><li>Choose which first-layer neurons work now.</li><li>Predict. The prediction is scored before anything is learned.</li><li>Learn by plain gradient descent, with step sizes set by surprise.</li><li>Update the input statistics and recognise the set in use.</li><li>Every 20 steps, grow if the set is new, and connect neurons to inputs that joined their list.</li><li>Every 100 steps, prune neurons that stayed idle.</li></ol></div>
+<div><h3 style="margin-top:0">Where to find it</h3>
+<p>The network is about 340 lines in <code>src/senet_p/network.py</code>. The selector, the surprise rule and the layer norm sit in files of their own beside it. All code in this guide is copied from the repository by a script, so it is the code that was tested. A line with <code># ...</code> marks a gap.</p>
+<p>Build the rigid rival first, in <code>rigid.py</code>. Everything the evolving network gets, apart from growing and pruning, its rival gets too.</p></div>
+</div>
+</div></section>
+
+<section class="band" id="select"><div class="in">
+<div class="two">
+<div>
+<h2>Switch off the inputs that say nothing</h2>
+<p>For each input the selector asks one question: do its averages for the ten labels differ more than the scatter within a label explains? The answer is an F value. It is about 1 for noise and much larger for an input that helps.</p>
+<p>Averages over about 20 batches decide which inputs are switched on, with F above 4. A choice that stays steady is stored as a set. Averages over about 5 batches decide which stored set is in use now. They judge a set as a whole, because single inputs flicker.</p>
+<dl><dt>Trap</dt><dd>The selector needs about 14 steps to notice a change. Until then the network works with the wrong set.</dd>
+<dt>Check</dt><dd><code>test_<wbr>the_<wbr>selector_<wbr>finds_<wbr>the_<wbr>useful_<wbr>lines_<wbr>without_<wbr>being_<wbr>told</code></dd></dl>
+</div>
+<figure class="plate"><img class="ink" src="img/granule.webp" width="1114" height="1423" style="max-height:560px;width:auto" alt="Engraving of a section through the cerebellum with small granule cells whose fibres run up and split"><figcaption>A fold of the cerebellum of a two-month-old rabbit. The small cells below send thin fibres up, where each one splits. Ramón y Cajal, 1909.</figcaption></figure>
+</div>
+<div class="codebox"><div class="codehead"><span>selector.py</span><button type="button">Copy</button></div><pre><code style="font:inherit">def f_value(self) -&gt; np.ndarray:
+    <i>"""Per input: variance between the class means over variance within the classes.
+
+    About 1 when the input says nothing about the class, much larger when it does."""</i>
+    total = self.class_count.sum()
+    mean = self.class_sum.sum(1) / total
+    ok = self.class_count &gt; 0.5
+    between = ((self.class_sum[:, ok] / self.class_count[ok] - mean[:, None]) ** 2 * self.class_count[ok]).sum(1) / total
+    within = np.maximum(self.square_sum / total - mean ** 2 - between, 1e-6)
+    return (between / (len(self.class_count) - 1)) / (within * self.count_sq / total ** 2)</code></pre></div>
+</div></section>
+
+<section class="band field" id="grow"><div class="in">
+<figure class="wide"><img class="ink" src="img/cordons.webp" width="1500" height="872" alt="Engraving of a row of slanted single-stem fruit trees on a trellis"><figcaption>Oblique cordons: one stem per tree, trained side by side on the same wall. Bavay, 1864.</figcaption></figure>
+<h2>Give every new set of inputs its own neurons</h2>
+<div class="two"><div><p>The first set takes the neurons the network starts with. Every later one gets 40 neurons in the first layer and 10 in the second when it is recognised for the first time. When the set goes away, its first-layer neurons rest and their weights stay as they are. When it comes back, they are ready. That is the whole memory.</p>
+<p>The second layer and the outputs are shared by all sets. New second-layer neurons therefore start with outgoing weights of zero: they listen to everything and change nothing until learning gives them a say.</p></div><dl><dt>Trap</dt><dd>New neurons never replace pruned ones. The code remembers how many a set has lost, or growth and pruning would chase each other.</dd>
+<dt>Check</dt><dd><code>test_<wbr>neurons_<wbr>of_<wbr>resting_<wbr>sets_<wbr>do_<wbr>not_<wbr>change</code></dd></dl></div>
+<div class="codebox"><div class="codehead"><span>network.py</span><button type="button">Copy</button></div><pre><code style="font:inherit">def _add_second(self, k: int) -&gt; None:
+    <i>"""New second-layer neurons read everything and say nothing yet: their outgoing weights start at zero."""</i>
+    w = self._new_weights.normal(0, self._scale2, (k, len(self.W1))).astype(np.float32)
+    <i># ...</i>
+    self.W2 = np.vstack([self.W2, w])
+    <i># ...</i>
+    self.W3 = np.ascontiguousarray(np.hstack([self.W3, np.zeros((len(self.W3), k), np.float32)]))</code></pre></div>
+</div></section>
+
+<section class="band" id="growfig" style="padding-bottom:0"><div class="in two figwide">
+<figure class="plate"><div class="own"><img src="img/own_fig19.webp" alt="Chart: a network that starts small and grows overtakes the rigid one after 3,650 steps, one that starts large after 5,800"></div><figcaption>From our final overview, Step 9: an earlier version against a plain rigid network.</figcaption></figure>
+<div><h3 style="margin-top:0">Why it starts small</h3>
+<p>An earlier version began with all its neurons and pruned from there. In half of the runs it took 5,800 steps or more to overtake the rigid network for good.</p><p>Starting with one set's worth of neurons and adding the rest on demand cut that to 3,650 steps, at 41 percent of the computation spent by then.</p></div>
+</div></section>
+
+<section class="band" id="draft"><div class="in">
+<div class="two figwide" style="align-items:end">
+<figure class="plate"><img class="ink" src="img/house.webp" width="1300" height="641" alt="Engraving of a glass propagating house with rows of young plants under bell jars"><figcaption>A propagating house, where young plants are raised before they go outside. Charles Baltet, 1879.</figcaption></figure>
+<figure class="plate slim"><img class="ink" src="img/crown.webp" width="1000" height="1071" style="max-height:380px;width:auto" alt="Engraving of a wedge-shaped shoot, a stem with a matching notch, and the two joined"><figcaption>Crown grafting by inlaying: shoot L is cut to fit a notch in stem M. Baltet, 1879.</figcaption></figure>
+</div>
+<h2 style="margin-top:56px">Raise newcomers under glass, then graft the best</h2>
+<div class="two"><div><p>When inputs are unknown the network faces a choice. If only fresh neurons learn, it starts from nothing. If the old neurons learn too, they lose what they knew.</p>
+<p>So it does both, on a draft. Every first-layer neuron may learn the unknown inputs on a temporary copy. Once the set is recognised, the 40 neurons that learned most about it are copied into the new set's bed. Then the old neurons get their old weights back.</p></div><dl><dt>Trap</dt><dd>Copy the outgoing weights as well. A copy that nobody listens to is worth nothing.</dd>
+<dt>Check</dt><dd><code>test_<wbr>each_<wbr>new_<wbr>set_<wbr>gets_<wbr>its_<wbr>own_<wbr>neurons</code></dd></dl></div>
+<div class="codebox"><div class="codehead"><span>network.py</span><button type="button">Copy</button></div><pre><code style="font:inherit">if self.draft is not None:                         <i># those that learned most about it on the draft</i>
+    worth = ((self.W1[others] * wanted) ** 2).sum(1) * (self.W2[:, others] ** 2).sum(0)
+    source = others[np.argsort(-worth)][:k]
+<i># ...</i>
+self.W1[new] = np.where(shared, self.W1[source], self.W1[new])
+self.b1[new] = self.b1[source]
+self.W2[:, new] = self.W2[:, source]</code></pre></div>
+</div></section>
+
+<section class="band" id="read" style="padding-top:0"><div class="in">
+<h2>Let every neuron read the whole list</h2>
+<div class="two figwide">
+<figure class="plate"><div class="own"><img src="img/own_fig22.webp" alt="Chart: before the repair the lead over the rigid network on digits falls below zero 400 steps after a change, after the repair it stays above zero"></div><figcaption>From our final overview, Figure 38, seeds 1024 to 1035. "Small, reads all" is version 1 as in this guide.</figcaption></figure>
+<div><p>This rule repairs our own mistake. A set's list of useful inputs gets longer while the set is in use, because faint inputs take time to stand out. Our neurons were wired once, to the list as it was on their first day. On digits they read 35 useful inputs of 78 and stopped improving, while the rigid rival read all of them.</p>
+<p>Now, every 20 steps, all neurons of the set in use are connected to every input on its list. New connections start at weight zero. Connections to inputs that left the list are cut.</p>
+<dl><dt>Trap</dt><dd>The loss curve did not show this. Look at what each neuron reads before you invent a new rule.</dd>
+<dt>Check</dt><dd><code>test_<wbr>neurons_<wbr>read_<wbr>their_<wbr>whole_<wbr>list_<wbr>and_<wbr>nothing_<wbr>else</code></dd></dl></div>
+</div>
+<div class="codebox"><div class="codehead"><span>network.py</span><button type="button">Copy</button></div><pre><code style="font:inherit">def _read_the_whole_list(self) -&gt; None:
+    <i>"""A set's list of useful inputs gets longer while the set is in use. Its neurons follow the list: inputs that
+    join are read from now on, starting at weight zero, and inputs that leave are cut."""</i>
+    s = self.selector.current
+    mine = np.flatnonzero(self.owner == s)
+    if s == UNKNOWN or not len(mine):
+        return
+    wanted = self.selector.list_of_current()
+    self.W1[mine] *= wanted
+    self.mask[mine] = wanted</code></pre></div>
+</div></section>
+
+<section class="band field" id="prune"><div class="in">
+<figure class="wide"><img class="ink" src="img/shears.webp" width="1300" height="341" alt="Engraving of a pair of hand pruning shears"></figure>
+<h2>Prune what stayed idle for a whole round</h2>
+<div class="two"><div><p>Each neuron gets a usefulness score: its output times the gradient at that output, squared, averaged over about 100 steps. It is a first guess of how much the loss would move if the neuron fell silent.<sup><a href="#s2">b</a></sup></p>
+<p>Every 100 steps the score is written down. A neuron is judged by its best score in the last 30 entries, which is one full round of the three situations. If that best score is under a tenth of the average best score in its group, the neuron is idle and goes. So a neuron that rests now but was needed two situations ago is safe.</p>
+<p>Three brakes keep this gentle. New neurons are left alone for 500 steps, at most a twentieth of a layer goes at once, and no group falls below four neurons.</p></div><dl><dt>Trap</dt><dd>The record must cover one full round of your own situations. If it is shorter, neurons of resting sets look idle.</dd>
+<dt>Check</dt><dd><code>test_<wbr>no_<wbr>neuron_<wbr>is_<wbr>judged_<wbr>in_<wbr>its_<wbr>grace_<wbr>period</code> and <code>test_<wbr>pruning_<wbr>shrinks_<wbr>and_<wbr>keeps_<wbr>every_<wbr>array_<wbr>in_<wbr>step</code></dd></dl></div>
+<div class="codebox"><div class="codehead"><span>network.py</span><button type="button">Copy</button></div><pre><code style="font:inherit">def update(self, who: np.ndarray, output: np.ndarray, gradient: np.ndarray) -&gt; None:
+    self.mean[who] += (1 - self.KEEP) * (((output * gradient) ** 2).mean(0) - self.mean[who])
+<i># ...</i>
+def _idle(self, layer: int) -&gt; np.ndarray:
+        <i># ...</i>
+        best[judged] = np.nanmax(use.record[:, judged], 0)
+    <i># ...</i>
+    idle = []
+    for g in np.unique(group[judged]):
+        m = judged[group[judged] == g]
+        low = m[best[m] &lt; c.idle_below * best[m].mean()]
+        idle += list(low[np.argsort(best[low])][:max(0, len(m) - c.floor)])
+    return np.array(sorted(idle, key=lambda i: best[i])[:max(1, int(c.max_share * n))], int)</code></pre></div>
+<figure class="chart" id="cidle"><h3>One real check: 44 second-layer neurons at step 500</h3><p>Best score of each neuron as a multiple of the average, on a log scale, largest first. The dashed line is a tenth of the average.</p><svg height="250" role="img" aria-label="Bar chart of the best usefulness score of 44 neurons, with the pruning limit"></svg><div class="tip"></div><figcaption id="idlecap"></figcaption></figure>
+</div></section>
+
+<section class="band" id="ghost"><div class="in">
+<h2>A cut needs time to heal</h2>
+<div class="two"><p>A silent neuron is not always harmless. In every earlier network we looked into, one second-layer neuron that never fired still held about 95 percent of the spread that layer norm divides by. Remove it at a stroke and all the others turn up four or five times louder at once. That cost 2 to 4 points for some hundred steps.</p>
+<p>So a pruned neuron leaves a ghost trace. Three numbers stay in the layer norm: how many neurons left, their sum and their sum of squares. They fade over 3,000 steps, and the rest of the network gets used to the gap.</p></div>
+<div class="codebox"><div class="codehead"><span>layers.py</span><button type="button">Copy</button></div><pre><code style="font:inherit">def norm(self, z: np.ndarray) -&gt; tuple[np.ndarray, np.ndarray]:
+    if not self.count:
+        return layer_norm(z)
+    n = z.shape[1] + self.count
+    mean = (z.sum(1, keepdims=True) + self.total) / n
+    var = ((z ** 2).sum(1, keepdims=True) + self.squares) / n - mean ** 2
+    return (z - mean) / np.sqrt(var + EPS), var</code></pre></div>
+<div class="trio">
+<figure class="plate"><img class="ink" src="img/wrongcut.webp" width="1000" height="1098" alt="Engraving of a trunk with a long stub left from a cut branch"><figcaption>"The wrong way to make the wound." L. H. Bailey, 1898.</figcaption></figure>
+<figure class="plate"><img class="ink" src="img/rightcut.webp" width="1000" height="1094" alt="Engraving of a trunk where the branch was cut close"><figcaption>"The right way to make the wound."</figcaption></figure>
+<figure class="plate"><img class="ink" src="img/wound.webp" width="900" height="885" alt="Engraving of a pruning wound that new bark is closing"><figcaption>"Healing of a wound." New tissue closes it from the edge.</figcaption></figure>
+</div>
+
+</div></section>
+
+<section class="band" id="pace" style="padding-top:0"><div class="in">
+<div class="two">
+<div>
+<h2>Let surprise set the pace</h2>
+<p>Compare the loss of the last couple of steps with the loss of the last 500. If it is suddenly higher, something has changed. Then the output layer learns faster and the hidden layers slower. When only the meaning of the labels has changed, the features are still good and should not be torn up.</p>
+<p>Written out, the output layer's step is multiplied by (recent ÷ usual) to the power of 1.5, and the hidden layers' by the same ratio to the power of −0.618. The number 1.618 in the code, the golden ratio, cancels out except in the outer limits. We tested it, and nothing is special about it.</p>
+</div>
+<figure class="chart" id="cpace" style="margin-top:0"><h3>Step size against surprise</h3><p>How much each step size is multiplied when the recent loss is higher or lower than usual.</p><svg height="300" role="img" aria-label="Line chart: at twice the usual loss the output layer learns 2.8 times faster and the hidden layers at 0.65 of their pace"></svg><div class="tip"></div></figure>
+</div>
+<div class="codebox"><div class="codehead"><span>surprise.py</span><button type="button">Copy</button></div><pre><code style="font:inherit">self.recent += self.fast * (loss - self.recent)
+self.usual += self.slow * (loss - self.usual)
+m = np.log(self.recent / self.usual) / np.log(PHI)
+return tuple(float(PHI ** min(max(m * power, -3), 3)) for power in (self.out, self.hidden))</code></pre></div>
+<div class="two figwide" style="margin-top:52px">
+<figure class="plate"><div class="own"><img src="img/own_fig21.webp" alt="Chart: the surprise rule lifts the growing network and the rigid network by similar amounts"></div><figcaption>From our final overview, Step 11: an earlier version. The same rule lifts both networks.</figcaption></figure>
+<dl><dt>Trap</dt><dd>This rule helps a rigid network about as much. Give it to the rival too, or you will measure the rule and call it evolution.</dd>
+<dt>Check</dt><dd><code>test_<wbr>surprise_<wbr>speeds_<wbr>the_<wbr>output_<wbr>up_<wbr>and_<wbr>the_<wbr>hidden_<wbr>layers_<wbr>down</code></dd></dl></div>
+</div></section>
+
+<section class="band field" id="life"><div class="in">
+<h2>One life, 36,000 steps</h2>
+<p>This is a recorded run on digits, seed 1024. Every stem is one neuron. It appears when the network grows and leaves a red stump when it is pruned. Press play, or drag the slider.</p>
+<div class="life"><div id="beds"></div>
+<div class="ctl"><button id="play" type="button">Play</button><input id="step" type="range" min="1" max="360" value="360" aria-label="Training step"></div>
+<div class="read" aria-live="off"><div><b id="r1"></b>training step</div><div><b id="r2"></b>situation shown</div><div><b id="r3"></b>neurons in both layers</div><div><b id="r4"></b>pruned so far</div><div><b id="r5"></b><span id="r6"></span></div></div></div>
+</div></section>
+
+<section class="band" id="results"><div class="in">
+<h2>The lead grows with every round of old situations</h2>
+<p class="lead">Lead means accuracy of the small network minus accuracy of the rigid 34 by 46 network on the same images. The rigid network's shape, step size and surprise setting were tuned on both image sets before the race.</p>
+<div class="two even" style="margin-top:10px">
+<figure class="chart" id="clead"><h3>Lead by round of 3,000 steps</h3><p>Accuracy points, 12 paired runs, 95% intervals.</p><div class="key"><span style="--c:var(--a)">Digits</span><span style="--c:var(--b)">Clothing</span></div><svg height="340" role="img" aria-label="Line chart: the lead starts at −0.1 and +0.3 points and grows to +1.9 and +1.5"></svg><div class="tip"></div></figure>
+<figure class="chart" id="cwhere"><h3>Where it leads and where it does not</h3><p>Accuracy points, 95% intervals. Left of zero the rigid network is ahead.</p><div class="key"><span style="--c:var(--a)">Digits</span><span style="--c:var(--b)">Clothing</span></div><svg height="340" role="img" aria-label="Interval chart of four stretches of training"></svg><div class="tip"></div></figure>
+</div>
+<details><summary>Show both charts as tables</summary><div class="scroll" id="tlead"></div></details>
+<div class="two even">
+<div><h3>Limits of this lead</h3><ul>
+<li>There is no early lead at equal cost. In the first 3,000 steps version 1 spends 9 to 10 percent more computation than its rival, because pruning has only begun.</li>
+<li>Resting neurons cost no computation, but they are stored. Against a rigid network with as many weights the lead is 0.3 to 0.9 points.</li>
+<li>A rigid network with three times the computation is level with the small one on digits.</li>
+</ul></div>
+<div><h3>How sure we are</h3><ul>
+<li><b>Established</b> for this stream: the lead over the whole training. The rule was written down first, and it held on two image sets, at two sizes and again on 12 fresh seeds.</li>
+<li><b>Unknown:</b> any other stream. Earlier versions also lost on features of a trained picture network. Rivals trained with Adam, and rivals that store old examples, are missing from this test.</li>
+<li>We have counted twice ourselves. Nobody outside the project has repeated it.</li>
+</ul></div>
+</div>
+<div class="tablewrap"><table class="stack"><thead><tr><th>Whole training, points with 95% intervals</th><th>Digits</th><th>Clothing</th><th>Computation of SENET-P, times the rival's</th></tr></thead><tbody><tr><td>Small against rigid 34 by 46</td><td>+1.29 [1.13, 1.44]</td><td>+1.15 [0.92, 1.39]</td><td>0.94 and 0.90</td></tr><tr><td>The same race on 12 fresh seeds</td><td>+1.34 [1.12, 1.56]</td><td>+1.02 [0.82, 1.23]</td><td>0.91 and 0.90</td></tr><tr><td>Large against rigid 80 by 100</td><td>+1.09 [0.97, 1.21]</td><td>+1.01 [0.82, 1.19]</td><td>0.92 and 0.87</td></tr><tr><td>Large against rigid 100 by 70</td><td>+0.74 [0.58, 0.90]</td><td>+0.86 [0.65, 1.07]</td><td>0.91 and 0.85</td></tr><tr><td>Small against rigid 46 by 54, as many weights as small has at the end</td><td>+0.69 [0.54, 0.84]</td><td>+0.86 [0.62, 1.10]</td><td>0.68 and 0.66</td></tr><tr><td>Small against rigid 58 by 64, as many weights as small has at its peak</td><td>+0.30 [0.18, 0.43]</td><td>+0.72 [0.50, 0.94]</td><td>0.52 and 0.50</td></tr></tbody></table></div>
+</div></section>
+
+<section class="band" id="parts" style="padding-top:0"><div class="in">
+<h2>Pruning saved computation and added no accuracy</h2>
+<div class="two" style="grid-template-columns:var(--narrow2)">
+<div>
+<p class="lead">We took the parts out one at a time and ran each reduced network on 12 new seeds. The result for pruning is not what we had hoped for, and it matters most.</p>
+<p>Without pruning the network is just as accurate, or slightly better, but it needs 1.3 times the computation of the rigid rival instead of 0.9 times. So "ahead at equal cost" is true only because of the pruning.</p>
+<p>An earlier version, on another stream, tells the other half. There the network started much too wide, and removing idle neurons added 10 points, most of them simply because it became smaller. Version 1 starts small, and there is little left to rescue.</p>
+</div>
+<figure class="plate"><div class="own"><img src="img/own_fig15.webp" alt="Chart: in a network that starts 256 wide, removing the least useful neurons lifts accuracy from 45.4 to 55.3 percent"></div><figcaption>From our final overview, Step 5: networks that start far too wide.</figcaption></figure>
+</div>
+<div class="two even">
+<figure class="chart" id="cparts"><h3>What each part adds to accuracy</h3><p>Version 1 minus version 1 without the part, whole training, points with 95% intervals.</p><div class="key"><span style="--c:var(--a)">Digits</span><span style="--c:var(--b)">Clothing</span></div><svg height="300" role="img" aria-label="Interval chart of the worth of four parts"></svg><div class="tip"></div><figcaption>The surprise rule is off this scale: +13.2 and +8.7. That is too high, because we did not tune the network again without it. "Read the whole list" was measured on seeds 1024 to 1035, the rest on 1100 to 1111.</figcaption></figure>
+<figure class="chart" id="ccost"><h3>What pruning saves</h3><p>Digits, whole training, compared with the rigid rival.</p><svg height="300" role="img" aria-label="Bar chart: with pruning 0.91 times the computation of the rival, without 1.30 times"></svg><div class="tip"></div></figure>
+</div>
+</div></section>
+
+<section class="band field" id="mistakes"><div class="in">
+<div class="two"><h2>Six mistakes we made, so you need not</h2><figure class="plate"><img class="ink" src="img/knife.webp" width="1100" height="210" alt="Engraving of a folding pruning knife"></figure></div>
+<table class="stack"><thead><tr><th>What we saw</th><th>What was behind it</th><th>What to do</th></tr></thead><tbody>
+<tr><td>The network stopped improving on digits</td><td>Neurons were wired once and never connected to inputs that joined the list later</td><td>Check what each neuron reads. Rewire to the list every 20 steps</td></tr>
+<tr><td>Accuracy fell for some hundred steps after pruning</td><td>One silent neuron held most of the spread in the layer norm</td><td>Leave a ghost trace that fades</td></tr>
+<tr><td>On a public stream a layer shrank from 100 neurons to 4</td><td>"Idle" is relative to the group's average, and a few strong neurons pushed that up</td><td>Watch the neuron count. A limit of a hundredth instead of a tenth did no harm there. Version 1 only has the floor of four</td></tr>
+<tr><td>A lead of 2.8 points became 0.7</td><td>Our network had tricks that the rigid rival had not been given</td><td>Give the rival every trick and tune it again, shapes included</td></tr>
+<tr><td>An early lead on clothing that did not count</td><td>We had compared the cost of the whole training, not of the same stretch</td><td>Compare cost and accuracy over the same steps</td></tr>
+<tr><td>Neurons of the set just left change a little</td><td>For about 14 steps nobody has noticed the change, and they train on the wrong inputs</td><td>Still open in version 1. A test keeps it in view</td></tr>
+</tbody></table>
+</div></section>
+
+<section class="band" id="yours"><div class="in">
+<h2>Try it on your own stream</h2>
+<div class="two">
+<div>
+<p>Give it rows of standardised numbers and one label per row. Set the record length to one full round of your situations, counted in checks of 100 steps.</p>
+<p>The code below is from <code>examples/own_stream.py</code>. That example has 60 sensors and two operating modes, and the labels never change their meaning. There the two networks are level, at about 95 percent, and SENET-P uses 0.59 of the computation of a 16 by 16 rigid network that nobody tuned.</p>
+</div>
+<div>
+<h3 style="margin-top:0">It may suit your data if</h3><ul><li>the inputs that matter change, as with failing sensors or switched operating modes,</li><li>old situations come back often. In our stream one visit to a never-seen set cost as much as 0.7 to 2.2 return visits gained,</li><li>labels keep arriving, because the selector needs them.</li></ul>
+<h3>Take an ordinary network if</h3><ul><li>the same inputs matter all the time,</li><li>new situations keep coming and old ones do not return,</li><li>you expect more than eight sets. Version 1 stores no more than that.</li></ul>
+</div>
+</div>
+<div class="codebox"><div class="codehead"><span>own_stream.py</span><button type="button">Copy</button></div><pre><code style="font:inherit">settings = SenetConfig(n_inputs=SENSORS, n_classes=STATES, start_hidden=(16, 16), grow_second=4,
+                       memory=2 * VISIT // 100)                      <i># one full round of both modes, in checks of 100 steps</i>
+nets = {"SENET-P": SenetP(settings), "rigid": RigidNetwork(RigidConfig((16, 16), n_inputs=SENSORS, n_classes=STATES))}
+    <i># ...</i>
+    for _ in range(VISIT):
+        x, y = batch(mode)
+        for name, net in nets.items():
+            hits[name] += int((net.learn(x, y) == y).sum())          <i># predictions are made before learning</i></code></pre></div>
+<h3 style="margin-top:44px">The settings that matter most</h3>
+<table class="stack"><thead><tr><th>Setting</th><th>Small</th><th>Large</th><th>What it does</th></tr></thead><tbody><tr><td><code>start_hidden</code></td><td>40, 44</td><td>100, 90</td><td>Neurons at the start. The first number is also what every new set gets</td></tr><tr><td><code>grow_second</code></td><td>10</td><td>20</td><td>Second-layer neurons added per new set</td></tr><tr><td><code>lr</code></td><td>0.5</td><td>0.5</td><td>Base step size, plain gradient descent, batches of 16</td></tr><tr><td><code>memory</code></td><td>30 checks</td><td>30 checks</td><td>How far back a neuron's best score counts. One full round of your situations</td></tr><tr><td><code>idle_below</code></td><td>0.1</td><td>0.1</td><td>Share of the group's average under which a neuron is idle. Higher prunes more</td></tr><tr><td><code>grace</code></td><td>5 checks</td><td>5 checks</td><td>How long a new neuron is left alone</td></tr><tr><td><code>ghost_fade</code></td><td>3,000 steps</td><td>3,000 steps</td><td>How slowly a removed neuron's trace fades. 0 switches it off</td></tr></tbody></table>
+</div></section>
+
+<section class="band field" id="open"><div class="in two flip">
+<figure class="plate slim"><img class="ink" src="img/pear.webp" width="1100" height="1739" style="max-height:640px;width:auto" alt="Engraving of a tall pear tree with short grafted branches along the stem"><figcaption>Pyramidal pear tree, regrafted: an old stem that carries a new variety. Baltet, 1879.</figcaption></figure>
+<div>
+<h2>What version 1 leaves open</h2>
+<p><b>New inputs.</b> It is still 1 to 4 points behind on a set it has never seen. Closing that gap is the first job of the next version.</p>
+<p><b>Stronger rivals.</b> A rigid network trained with Adam, and one that stores old examples, both at equal cost.</p>
+<p><b>Real data.</b> A public stream whose useful inputs change and come back. We looked for one with that documented and have not found it.</p>
+<p><b>An outside repeat.</b> <code>make reproduce</code> runs all 192 races of the results table again.</p>
+<p class="lead" style="margin-top:1.6em">What would prove us wrong: a rigid network, tuned at the same total computation, that does as well on data we did not build.</p>
+</div>
+</div></section>
+
+<section class="band" id="credits"><div class="in">
+<h2>Sources and credits</h2>
+<h3>Engravings</h3>
+<p>All plates come from books scanned by the Internet Archive and its partner libraries. The books are out of copyright. We cropped and turned the scans, removed the paper and changed the colour.</p>
+<table class="stack"><thead><tr><th>Plate</th><th>Book</th><th>Scan</th></tr></thead><tbody><tr><td>Purkinje cell (Fig. 9, p. 61), pyramidal cell (Fig. 8, p. 60), cerebellum (Fig. 38, p. 145)</td><td>Santiago Ramón y Cajal, <em>Histologie du système nerveux de l'homme et des vertébrés</em>, Paris, Maloine, 1909</td><td><a href="https://archive.org/details/histologiedusyst01ram">Internet Archive</a>, from the University of Illinois</td></tr><tr><td>Fan (Plate 25), oblique cordons (Plate 26)</td><td>P.-J. Bavay, <em>Cours pratique de la culture et de la taille des arbres fruitiers</em>, Vilvorde, 1864</td><td><a href="https://archive.org/details/courspratiquedel00bava">Internet Archive</a>, from the Library of Congress</td></tr><tr><td>Propagating house (p. 35), crown grafting (p. 89), pear tree (frontispiece)</td><td>Charles Baltet, <em>The Art of Grafting and Budding</em>, London, Macmillan, 1879</td><td><a href="https://archive.org/details/artofgraftingbud00balt">Internet Archive</a>, from the Library of Congress</td></tr><tr><td>Hand pruning shears (Fig. 145), pruning knife (Fig. 147), p. 383</td><td>Patrick Barry, <em>The Fruit Garden</em>, New York, Scribner, 1851</td><td><a href="https://archive.org/details/fruitgardentreat00barr">Internet Archive</a>, from the University of Massachusetts Amherst</td></tr><tr><td>Pruning wounds (Figs. 86 to 88, pp. 100 to 102)</td><td>L. H. Bailey, <em>The Pruning-Book</em>, New York, Macmillan, 1898</td><td><a href="https://archive.org/details/pruningbookmonog00bailrich">Internet Archive</a>, from the University of California</td></tr></tbody></table>
+<div class="two even">
+<div><h3>Papers</h3>
+<ul>
+<li id="s1">a. Hashimoto and Kano, <a href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC3830199/">Synapse elimination in the developing cerebellum</a>, 2013.</li>
+<li id="s2">b. Molchanov and others, <a href="https://arxiv.org/abs/1906.10771">Importance estimation for neural network pruning</a>, 2019. Same kind of score, used to shrink trained networks.</li>
+<li>Yoon and others, <a href="https://arxiv.org/abs/1708.01547">Dynamically expandable networks</a>, 2018, and Mitchell and others, <a href="https://arxiv.org/abs/2307.04526">Self-expanding neural networks</a>, 2023. Growing during training is not our idea.</li>
+<li>Masse and others, <a href="https://arxiv.org/abs/1802.01569">Context-dependent gating</a>, 2018. Other neurons for other situations, with the situation given.</li>
+<li>Hu and others, <a href="https://arxiv.org/abs/1709.01507">Squeeze-and-Excitation networks</a>, 2018. The other SENet.</li>
+</ul></div>
+<div><h3>How this was made</h3>
+<p>The owner of the project set the questions and chose the direction, among them the ideas of removing idle neurons and keeping a stable core. Claude, an AI model made by Anthropic, wrote the code, ran the tests and wrote this guide. Results were counted twice with separate scripts. That is not the same as an outside check.</p>
+<p>The four framed charts come from the project's final overview, from Steps 5, 9, 11 and 13. The others are drawn from the stored runs in the repository's record. The code is under the MIT licence.</p></div>
+</div>
+</div></section>
+</main>
+
+<script>
+{
+const D={"digits":{"rounds":[[-0.1,-0.38,0.17],[0.82,0.57,1.08],[0.99,0.74,1.25],[1.08,0.83,1.33],[1.19,0.99,1.39],[1.41,1.28,1.55],[1.47,1.31,1.63],[1.6,1.44,1.76],[1.68,1.49,1.87],[1.71,1.56,1.86],[1.72,1.49,1.95],[1.85,1.65,2.05]],"whole":[1.29,1.13,1.44],"first":[-0.1,-0.38,0.17],"ret":[3.89,3.53,4.26],"new":[-3.58,-4.45,-2.71]},"clothing":{"rounds":[[0.27,0.12,0.42],[0.79,0.52,1.05],[0.85,0.61,1.09],[1.01,0.74,1.28],[1.11,0.83,1.39],[1.22,0.97,1.48],[1.28,1.0,1.55],[1.35,1.07,1.64],[1.38,1.15,1.61],[1.46,1.16,1.76],[1.56,1.29,1.83],[1.54,1.26,1.82]],"whole":[1.15,0.92,1.39],"first":[0.27,0.12,0.42],"ret":[2.8,2.43,3.16],"new":[-2.35,-2.98,-1.71]},"life":{"l1":[[0,0,700],[0,0,null],[0,0,null],[0,0,null],[0,0,null],[0,0,600],[0,0,null],[0,0,null],[0,0,500],[0,0,null],[0,0,500],[0,0,null],[0,0,null],[0,0,null],[0,0,null],[0,0,null],[0,0,null],[0,0,null],[0,0,null],[0,0,null],[0,0,null],[0,0,null],[0,0,null],[0,0,null],[0,0,null],[0,0,null],[0,0,null],[0,0,null],[0,0,null],[0,0,null],[0,0,null],[0,0,1000],[0,0,null],[0,0,null],[0,0,null],[0,0,null],[0,0,null],[0,0,null],[0,0,null],[0,0,null],[1,1059,null],[1,1059,null],[1,1059,null],[1,1059,null],[1,1059,null],[1,1059,null],[1,1059,null],[1,1059,null],[1,1059,null],[1,1059,null],[1,1059,null],[1,1059,null],[1,1059,null],[1,1059,null],[1,1059,null],[1,1059,null],[1,1059,null],[1,1059,null],[1,1059,null],[1,1059,null],[1,1059,null],[1,1059,null],[1,1059,null],[1,1059,null],[1,1059,null],[1,1059,null],[1,1059,null],[1,1059,null],[1,1059,null],[1,1059,null],[1,1059,null],[1,1059,null],[1,1059,null],[1,1059,null],[1,1059,null],[1,1059,1600],[1,1059,1600],[1,1059,1700],[1,1059,1600],[1,1059,1700],[2,2059,null],[2,2059,null],[2,2059,null],[2,2059,null],[2,2059,null],[2,2059,null],[2,2059,null],[2,2059,null],[2,2059,null],[2,2059,null],[2,2059,null],[2,2059,null],[2,2059,null],[2,2059,null],[2,2059,null],[2,2059,null],[2,2059,null],[2,2059,null],[2,2059,null],[2,2059,null],[2,2059,null],[2,2059,null],[2,2059,5600],[2,2059,null],[2,2059,null],[2,2059,null],[2,2059,null],[2,2059,2600],[2,2059,null],[2,2059,null],[2,2059,null],[2,2059,null],[2,2059,null],[2,2059,null],[2,2059,null],[2,2059,null],[2,2059,null],[2,2059,null],[2,2059,null],[2,2059,null]],"l2":[[0,9900],[0,null],[0,null],[0,null],[0,null],[0,4900],[0,null],[0,null],[0,1100],[0,null],[0,null],[0,700],[0,1200],[0,null],[0,null],[0,null],[0,null],[0,18100],[0,8200],[0,null],[0,500],[0,3300],[0,null],[0,null],[0,null],[0,null],[0,null],[0,1000],[0,600],[0,null],[0,1100],[0,8300],[0,null],[0,700],[0,null],[0,2200],[0,800],[0,null],[0,900],[0,null],[0,null],[0,600],[0,500],[0,null],[1059,1800],[1059,1600],[1059,1700],[1059,1600],[1059,1900],[1059,5500],[1059,2100],[1059,2100],[1059,2000],[1059,1700],[2059,2700],[2059,3100],[2059,2700],[2059,2800],[2059,2900],[2059,2600],[2059,3200],[2059,3400],[2059,2600],[2059,3000]],"cur":[0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,2,2,2,2,2,2,2,2,2,2,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,2,2,2,2,2,2,2,2,2,2,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,2,2,2,2,2,2,2,2,2,2,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,2,2,2,2,2,2,2,2,2,2,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,2,2,2,2,2,2,2,2,2,2,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,2,2,2,2,2,2,2,2,2,2,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,2,2,2,2,2,2,2,2,2,2,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,2,2,2,2,2,2,2,2,2,2,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,2,2,2,2,2,2,2,2,2,2,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,2,2,2,2,2,2,2,2,2,2,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,2,2,2,2,2,2,2,2,2,2,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,2,2,2,2,2,2,2,2,2,2],"true":[0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,2,2,2,2,2,2,2,2,2,2,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,2,2,2,2,2,2,2,2,2,2,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,2,2,2,2,2,2,2,2,2,2,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,2,2,2,2,2,2,2,2,2,2,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,2,2,2,2,2,2,2,2,2,2,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,2,2,2,2,2,2,2,2,2,2,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,2,2,2,2,2,2,2,2,2,2,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,2,2,2,2,2,2,2,2,2,2,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,2,2,2,2,2,2,2,2,2,2,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,2,2,2,2,2,2,2,2,2,2,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,2,2,2,2,2,2,2,2,2,2,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,2,2,2,2,2,2,2,2,2,2],"rigid":[747,944,936,1022,1059,1031,1079,1101,1110,1110,829,992,1075,1125,1081,1129,1144,1156,1173,1163,805,1057,1063,1117,1156,1174,1140,1206,1215,1195,1021,1118,1118,1148,1150,1154,1166,1180,1160,1167,1001,1157,1160,1192,1180,1251,1198,1194,1222,1199,956,1169,1206,1186,1204,1246,1194,1200,1263,1267,987,1152,1162,1162,1151,1254,1198,1176,1236,1192,1076,1185,1206,1211,1202,1240,1235,1223,1231,1242,1065,1187,1202,1220,1223,1221,1231,1209,1258,1253,1076,1197,1134,1190,1196,1249,1173,1229,1182,1257,1079,1232,1170,1204,1202,1229,1216,1219,1233,1246,1082,1159,1237,1196,1226,1282,1249,1220,1221,1261,1088,1159,1194,1208,1214,1185,1213,1222,1203,1234,1075,1201,1183,1218,1236,1206,1201,1238,1233,1222,1081,1186,1217,1255,1260,1259,1232,1231,1238,1260,1016,1136,1186,1193,1198,1176,1194,1215,1216,1186,1089,1187,1226,1230,1214,1250,1250,1210,1273,1271,1118,1224,1244,1250,1255,1242,1269,1278,1210,1233,1079,1207,1163,1202,1212,1216,1188,1235,1194,1205,1078,1208,1223,1214,1212,1221,1243,1239,1254,1237,1084,1211,1234,1237,1254,1216,1227,1243,1258,1270,1064,1190,1202,1191,1183,1214,1223,1240,1195,1248,1087,1249,1189,1220,1237,1258,1256,1234,1223,1280,1021,1204,1197,1250,1240,1258,1226,1235,1258,1256,1090,1227,1180,1195,1180,1202,1241,1235,1242,1222,1093,1206,1244,1231,1242,1310,1227,1252,1271,1260,1116,1188,1248,1231,1251,1264,1228,1256,1254,1284,1012,1190,1194,1182,1199,1215,1239,1230,1214,1216,1134,1207,1241,1211,1249,1234,1239,1233,1259,1284,1093,1222,1217,1261,1267,1319,1238,1248,1251,1246,1074,1169,1210,1178,1205,1234,1241,1216,1210,1199,1091,1191,1210,1207,1232,1247,1237,1241,1270,1251,1102,1204,1231,1263,1261,1258,1254,1277,1242,1234,1079,1211,1231,1208,1208,1216,1224,1205,1179,1189,1128,1189,1212,1229,1223,1236,1229,1238,1253,1240,1108,1224,1188,1260,1245,1308,1265,1226,1232,1254],"own":[763,936,913,989,1035,1023,1100,1116,1116,1101,791,979,1057,1129,1097,1142,1158,1160,1170,1161,793,1038,1038,1106,1146,1167,1148,1194,1196,1176,1041,1129,1139,1154,1143,1152,1184,1169,1164,1175,1038,1172,1157,1205,1181,1237,1179,1192,1192,1203,1012,1186,1214,1181,1221,1228,1193,1195,1236,1274,1041,1210,1183,1165,1140,1243,1193,1172,1198,1175,1157,1181,1222,1217,1206,1236,1253,1210,1223,1213,1086,1192,1229,1234,1224,1241,1240,1228,1234,1245,1108,1206,1145,1190,1180,1243,1164,1215,1174,1241,1108,1235,1170,1221,1213,1243,1230,1228,1217,1234,1140,1193,1228,1202,1229,1287,1250,1238,1227,1273,1143,1183,1205,1226,1204,1189,1209,1218,1208,1224,1115,1244,1204,1235,1228,1231,1221,1213,1237,1227,1154,1251,1228,1243,1269,1263,1231,1232,1245,1252,1106,1191,1206,1220,1206,1190,1224,1229,1211,1188,1168,1219,1260,1234,1235,1248,1252,1206,1257,1263,1206,1248,1261,1268,1251,1270,1269,1287,1224,1240,1152,1233,1203,1227,1235,1226,1213,1247,1206,1207,1123,1247,1242,1232,1240,1230,1266,1256,1249,1241,1131,1252,1279,1248,1260,1229,1248,1241,1262,1294,1123,1248,1239,1200,1226,1210,1244,1251,1215,1239,1131,1270,1224,1227,1239,1249,1248,1223,1224,1254,1069,1262,1258,1263,1258,1281,1247,1265,1241,1245,1161,1236,1201,1217,1231,1237,1254,1229,1239,1239,1120,1250,1249,1247,1246,1318,1240,1260,1273,1265,1203,1239,1273,1265,1267,1260,1244,1265,1247,1283,1075,1228,1241,1233,1237,1243,1244,1244,1230,1225,1189,1251,1251,1242,1255,1230,1243,1244,1258,1279,1166,1272,1247,1282,1278,1349,1230,1269,1264,1249,1134,1227,1249,1224,1231,1242,1250,1244,1235,1198,1139,1264,1246,1241,1241,1268,1224,1270,1267,1238,1141,1255,1251,1304,1268,1301,1253,1287,1244,1252,1141,1283,1250,1247,1254,1217,1261,1244,1209,1227,1195,1242,1277,1250,1254,1264,1241,1244,1270,1268,1191,1274,1232,1274,1265,1337,1281,1262,1261,1263]},"idle":[[4.255,0],[3.432,0],[3.271,0],[3.15,0],[2.457,0],[2.285,0],[2.211,0],[1.625,0],[1.606,0],[1.55,0],[1.514,0],[1.482,0],[1.444,0],[1.295,0],[1.241,0],[1.191,0],[1.085,0],[0.941,0],[0.939,0],[0.89,0],[0.834,0],[0.776,0],[0.705,0],[0.672,0],[0.613,0],[0.354,0],[0.335,0],[0.229,0],[0.211,0],[0.179,0],[0.171,0],[0.134,0],[0.133,0],[0.122,0],[0.119,0],[0.114,0],[0.109,0],[0.105,0],[0.089,0],[0.061,0],[0.033,0],[0.028,0],[0.008,1],[0.0,1]],"parts":[["Read the whole list",[1.97,1.65,2.29],[-0.11,-0.16,-0.06]],["Ghost trace",[0.26,0.14,0.37],[0.12,0.05,0.19]],["Draft and graft",[0.15,0.05,0.24],[0.05,-0.01,0.11]],["Pruning",[-0.17,-0.23,-0.11],[-0.01,-0.1,0.07]]]},$=i=>document.getElementById(i),f=(v,d=2)=>(v<0?'−':v>0?'+':'')+Math.abs(v).toFixed(d),A='var(--a)',B='var(--b)',N='digits,clothing'.split(',');
+const L=(x1,y1,x2,y2,c,w=1,x='')=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="${w}" ${x}/>`,T=(x,y,t,a='start',c='')=>`<text x="${x}" y="${y}" text-anchor="${a}" class="${c}">${t}</text>`,C=(x,y,c,r=4.5)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" stroke="var(--bg)" stroke-width="2"/>`;
+const hit=(x,y,w,h,t)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="transparent" tabindex="0" data-t="${t}" role="img" aria-label="${t.replace(/\n/g,', ')}" style="outline-offset:-2px"/>`;
+const sizes=new ResizeObserver(es=>es.forEach(e=>e.target.draw&&e.target.draw()));
+function chart(id,fn){const fig=$(id),s=fig.querySelector('svg'),tip=fig.querySelector('.tip');let last=0;
+ s.draw=()=>{const w=s.clientWidth;if(w&&w!=last){last=w;s.innerHTML=fn(w,+s.getAttribute('height'))}};s.draw();sizes.observe(s);
+ const show=e=>{const t=e.target.dataset&&e.target.dataset.t;if(!t){tip.style.opacity=0;return}tip.textContent=t;const r=e.target.getBoundingClientRect(),q=fig.getBoundingClientRect();tip.style.opacity=1;tip.style.left=Math.max(0,Math.min(q.width-tip.offsetWidth,r.left-q.left+r.width/2-tip.offsetWidth/2))+'px';tip.style.top=(r.top-q.top-(tip.offsetHeight+4))+'px'};
+ for(const n of['pointerover','focusin'])fig.addEventListener(n,show);for(const n of['pointerleave','focusout'])fig.addEventListener(n,()=>tip.style.opacity=0)}
+
+chart('clead',(w,h)=>{const l=40,r=10,t=10,b=40,X=i=>l+18+i*(w-l-r-36)/11,Y=v=>t+(2.25-v)/2.75*(h-t-b);let o='';
+ for(const v of[-.5,0,.5,1,1.5,2])o+=L(l,Y(v),w-r,Y(v),v?'var(--rule)':'var(--soft)')+T(l-8,Y(v)+4.5,v?f(v,1):'0','end','m');
+ for(let i=0;i<12;i++)if(w>430||i%2)o+=T(X(i),h-b+20,3*(i+1),'middle','m');o+=T(l,h-2,'Training steps, in thousands','start','m');
+ N.forEach((n,k)=>{const c=k?B:A,d=D[n].rounds,dx=k?3.5:-3.5;o+=`<polyline fill="none" stroke="${c}" stroke-width="2" stroke-linejoin="round" points="${d.map((v,i)=>[X(i)+dx,Y(v[0])]).join(' ')}"/>`;d.forEach((v,i)=>o+=L(X(i)+dx,Y(v[1]),X(i)+dx,Y(v[2]),c,1.5)+C(X(i)+dx,Y(v[0]),c))});
+ const g=(w-l-r-36)/11;for(let i=0;i<12;i++)o+=hit(X(i)-g/2,t,g,h-t-b,`Steps ${(3000*i+1).toLocaleString('en')} to ${(3000*i+3000).toLocaleString('en')}\n${f(D.digits.rounds[i][0])} digits\n${f(D.clothing.rounds[i][0])} clothing`);return o});
+
+const rows=(R,lo,hi,ticks,dg)=>(w,h)=>{const l=6,r=46,b=26,X=v=>l+(v-lo)/(hi-lo)*(w-l-r),g=(h-b)/R.length;let o='';
+ for(const v of ticks)o+=L(X(v),0,X(v),h-b,v?'var(--rule)':'var(--soft)')+T(X(v),h-6,v?f(v,dg):'0','middle','m');
+ R.forEach((q,i)=>{const y=i*g;o+=`<text x="${l}" y="${y+15}" paint-order="stroke" stroke="var(--bg)" stroke-width="5" stroke-linejoin="round" font-weight="600">${q[0]}</text>`;[q[1],q[2]].forEach((v,k)=>{const c=k?B:A,yy=y+g*(k?.78:.5);o+=L(X(v[1]),yy,X(v[2]),yy,c,2.2)+C(X(v[0]),yy,c,5)+`<text x="${v[0]<0?X(v[1])-8:X(v[2])+9}" y="${yy+4.5}" text-anchor="${v[0]<0?'end':'start'}" paint-order="stroke" stroke="var(--bg)" stroke-width="4">${f(v[0])}</text>`+hit(0,yy-g*.13,w,g*.26,`${f(v[0])} ${N[k]}\nfrom ${f(v[1])} to ${f(v[2])}`)})});return o};
+const W=[['All 36,000 steps','whole'],['First 3,000 steps','first'],['First 100 steps after an old set returns','ret'],['1,000 steps on a never-seen set','new']];
+chart('cwhere',rows(W.map(([t,k])=>[t,D.digits[k],D.clothing[k]]),-6,5.6,[-4,-2,0,2,4],0));
+chart('cparts',rows(D.parts,-.8,2.75,[0,.5,1,1.5,2],1));
+
+chart('ccost',(w,h)=>{const l=6,hi=2.3,X=v=>l+v/hi*(w-l-44),Q=[['Computation',.91,1.30],['Weights stored at the end',1.31,2.03]];let o='';
+ Q.forEach((q,i)=>{const y=34+i*128;o+=T(l,y,q[0]).replace('<text','<text font-weight="650"');[['with pruning',q[1],A],['without pruning',q[2],'var(--gray)']].forEach((v,k)=>{const yy=y+14+k*42;o+=`<path d="M${l} ${yy}H${X(v[1])-4}q4 0 4 4v12q0 4 -4 4H${l}z" fill="${v[2]}"/>`+T(Math.max(X(v[1]),v[1]<1?X(1):0)+8,yy+15,v[1].toFixed(2)+'×')+T(l,yy+35,v[0],'start','m')+hit(l,yy-4,w-l,40,`${v[1].toFixed(2)} times the rigid rival\n${q[0].toLowerCase()}, ${v[0]}`)})});
+ return o+L(X(1),22,X(1),h-20,'var(--ink)',1.5,'stroke-dasharray="6 4"')+T(X(1),h-3,'rigid rival, 1.00×','middle','m')});
+
+chart('cpace',(w,h)=>{const l=38,r=8,t=16,b=42,lx=Math.log2,X=v=>l+(lx(v)+1.5)/3.5*(w-l-r),Y=v=>t+(4.6-v)/4.6*(h-t-b),cl=v=>Math.min(4.236,Math.max(.236,v));let o='';
+ for(const v of[0,1,2,3,4])o+=L(l,Y(v),w-r,Y(v),v==1?'var(--soft)':'var(--rule)')+T(l-8,Y(v)+4.5,v+'×','end','m');
+ for(const[v,n]of[[.5,'½'],[1,'as usual'],[2,'2×'],[4,'4×']])o+=T(X(v),h-b+20,n,v==4?'end':'middle','m');o+=T(l,h-2,'Recent loss, compared with the usual loss','start','m');
+ const P=[...Array(71)].map((_,i)=>2**(-1.5+i*.05));for(const[e,c]of[[1.5,'var(--cut)'],[-.618,A]])o+=`<polyline fill="none" stroke="${c}" stroke-width="2.5" stroke-linejoin="round" points="${P.map(v=>[X(v),Y(cl(v**e))]).join(' ')}"/>`;
+ o+=T(X(1.72),Y(3.1),'output layer','end')+T(X(2.9),Y(.12),'hidden layers','middle');
+ for(let i=0;i<70;i+=5){const v=P[i];o+=hit(X(v)-(w-l-r)/28,t,(w-l-r)/14,h-t-b,`Loss ${v.toFixed(2)} times the usual\n${cl(v**1.5).toFixed(2)}× output layer\n${cl(v**-.618).toFixed(2)}× hidden layers`)}return o});
+
+chart('cidle',(w,h)=>{const V=D.idle,l=44,r=6,t=10,b=12,X=i=>l+(i+.5)*(w-l-r)/V.length,Y=v=>t+(1-Math.log10(Math.max(v,.01)))/3*(h-t-b);let o='';
+ for(const v of[10,1,.1,.01])o+=(v!=.1?L(l,Y(v),w-r,Y(v),'var(--rule)'):'')+T(l-8,Y(v)+4.5,v+'×','end','m');
+ V.forEach(([v,g],i)=>{const c=v<.1?'var(--cut)':A;o+=L(X(i),Y(.01),X(i),Y(v),c,2)+C(X(i),Y(v),c)+(g?L(X(i)-7,Y(.01)-16,X(i)+7,Y(.01)-28,'var(--cut)',3,'stroke-linecap="round"'):'')+hit(X(i)-(w-l-r)/88,t,(w-l-r)/44,h-t-b,`${v.toFixed(3)} times the average\n${g?'pruned now':v<.1?'idle, waits for its turn':'kept'}`)});
+ return o+L(l,Y(.1),w-r,Y(.1),'var(--ink)',1.5,'stroke-dasharray="6 4"')});
+$('idlecap').textContent=`Six neurons are under the limit. Only the two weakest go now, marked with a cut, because at most a twentieth of the layer may leave in one check.`;
+
+$('tlead').innerHTML='<table><thead><tr><th>Stretch</th><th class="n">Digits</th><th class="n">Clothing</th></tr></thead><tbody>'+[...D.digits.rounds.map((v,i)=>[`Steps ${(3000*i+1).toLocaleString('en')} to ${(3000*i+3000).toLocaleString('en')}`,v,D.clothing.rounds[i]]),...W.map(([t,k])=>[t,D.digits[k],D.clothing[k]])].map(q=>`<tr><td>${q[0]}</td>${[1,2].map(k=>`<td class="n">${f(q[k][0])} [${f(q[k][1])}, ${f(q[k][2])}]</td>`).join('')}</tr>`).join('')+'</tbody></table>';
+
+/* one life */
+const life=D.life,beds=[0,1,2].map(k=>life.l1.filter(n=>n[0]==k).map(n=>n.slice(1)));beds.push(life.l2);
+$('beds').innerHTML=beds.map((b,k)=>`<div class="bed"><p class="note" style="max-width:none;margin:14px 0 0"><b style="color:var(--ink)">${k<3?`First layer, set ${k+1}`:'Second layer, shared'}</b> <span id="n${k}"></span></p><svg id="b${k}" height="66" style="display:block;width:100%;overflow:visible" role="img" aria-label="${b.length} neurons drawn as stems"></svg></div>`).join('');
+beds.forEach((b,k)=>{const s=$('b'+k);s.draw=()=>{const w=s.clientWidth,m=k<3?40:64,g=(w-34)/m;s.innerHTML=b.map((n,i)=>{const x=3+i*g;return`<path class="sh" d="M${x} 58L${x+22} 14m0 0q1 -7 5 -9q1 6 -5 9"/><path class="st" d="M${x} 58l5 -10"/>`}).join('')+`<path class="cor" d="M0 60H${w}"/>`;show(+$('step').value)};sizes.observe(s)});
+const mean=(a,i)=>{const s=a.slice(Math.max(0,i-10),i);return(s.reduce((p,q)=>p+q,0)/s.length/16).toFixed(1)};
+function show(i){const st=i*100,cur=life.cur[i-1];let all=[0,0],gone=0;beds.forEach((b,k)=>{const s=$('b'+k),sh=s.querySelectorAll('.sh'),cu=s.querySelectorAll('.st'),rest=k<3&&cur!=k;let live=0,dead=0;b.forEach(([bo,di],j)=>{const born=bo<st,d=di!=null&&di<=st;live+=born&&!d;dead+=born&&d;if(sh[j]){sh[j].setAttribute('class','sh'+(born&&!d?rest?' rest':'':' off'));cu[j].setAttribute('class','st'+(d?' on':''))}});
+  const c=s.querySelector('.cor');if(c)c.setAttribute('class','cor'+(rest||!live&&!dead?' rest':''));$('n'+k).textContent=live+dead?`${live} neurons, ${dead} pruned${k<3?rest?', resting':', at work':''}`:'not seen yet';all[k<3?0:1]+=live;gone+=dead});
+ $('r1').textContent=st.toLocaleString('en');$('r2').textContent='ABC'[life.true[i-1]];$('r3').textContent=all.join(' × ');$('r4').textContent=gone;$('r5').textContent=mean(life.own,i)+'%';$('r6').textContent=`correct over the last ${(Math.min(i,10)*100).toLocaleString('en')} steps. The rigid network: ${mean(life.rigid,i)}%`}
+let timer=0;const stop=()=>{clearInterval(timer);timer=0;$('play').textContent='Play'};
+$('step').addEventListener('input',e=>{stop();show(+e.target.value)});
+$('play').addEventListener('click',()=>{if(timer)return stop();const s=$('step');if(+s.value>=360)s.value=1;$('play').textContent='Pause';timer=setInterval(()=>{s.value=+s.value+1;show(+s.value);if(+s.value>=360)stop()},45)});
+beds.forEach((b,k)=>$('b'+k).draw());
+document.querySelectorAll('.codebox button').forEach(b=>b.addEventListener('click',()=>navigator.clipboard.writeText(b.closest('.codebox').querySelector('pre').textContent).then(()=>{b.textContent='Copied';setTimeout(()=>b.textContent='Copy',1500)},()=>{b.textContent='Select the text to copy'})));
+document.querySelectorAll('.stack').forEach(t=>{const h=[...t.rows[0].cells].map(c=>c.textContent);t.querySelectorAll('tbody tr').forEach(r=>[...r.cells].forEach((c,i)=>c.dataset.l=h[i]))});
+}
+</script></body></html>

@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "senet-p"
+version = "1.0.0"
+description = "SENET-P, a self-evolving network that grows neurons for new inputs and prunes the idle ones. Plain numpy."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+dependencies = ["numpy>=1.26"]
+keywords = ["continual learning", "pruning", "growing networks", "distribution shift", "numpy"]
+
+[project.optional-dependencies]
+test = ["pytest>=8"]
+
+[project.scripts]
+senet-p = "senet_p.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

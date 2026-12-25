@@ -30,6 +30,10 @@ Read this before you quote the lead:
 
 <p><img src="docs/figures/lead.png" width="49%" alt="Lead by round of 3,000 steps, growing from about zero to +1.9 points on digits and +1.5 on clothing"> <img src="docs/figures/where.png" width="49%" alt="Lead over the whole training, in the first 3,000 steps, after a return, and on a never-seen set"></p>
 
+## Newer than version 1
+
+[`early_lead/`](early_lead/README.md) holds the code of the newest network. It leads a rigid network of the same total cost from the first 3,000 steps on, by 0.5 points on digits and 0.3 on clothing. For that it computes 1.6 times as much early, and it is still behind on inputs it has never seen. It is research code. Everything else on this page is about version 1.
+
 ## Quick start
 
 Python 3.10 or newer. The only dependency is numpy.
@@ -99,6 +103,7 @@ tests/         20 tests on made-up patterns
 examples/      your own stream
 results/       numbers of every run
 research/      rules written before the runs, raw notes, failed tests
+early_lead/    the newest network, research code, with its own rules and results
 docs/          design notes and the build guide
 
 autoConfiguratingAnn.cpp   the earlier C++ network of 2025, see below

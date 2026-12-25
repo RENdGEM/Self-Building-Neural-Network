@@ -1,5 +1,9 @@
 # Change log
 
+## Unreleased
+
+- `early_lead/`: research code, rules and results of the newest network. Version 1 is unchanged.
+
 ## 1.0.0, 25 December 2026
 
 First release. This is the network of the project's Step 13, "small" and "large", rewritten from a 551-line research script with about 70 options into a package that holds only what version 1 uses.

@@ -14,6 +14,12 @@ Accuracy points, SENET minus a rigid network with the same input selector, the s
 | Memory of the sets left earlier, hidden layers frozen at step 3,000, against 74 × 36 | **+6.0** [5.4, 6.6] | **+4.4** [3.8, 5.0] |
 | A set of inputs it has never seen, against 42 × 36 | **−1.56** [−1.86, −1.25] | **−0.92** [−1.55, −0.29] |
 
+![SENET's lead over the rigid network of the same total computation, for every 3,000 steps](charts/1_lead_over_training.png)
+
+![Diagram: SENET keeps a group of neurons for each set of inputs, the rigid network trains the same neurons every time](charts/2_why_it_remembers_diagram.png)
+
+More charts, and a table of every comparison, are in [`charts/`](charts/README.md).
+
 ## Read this before you quote it
 
 - In the first 3,000 steps it computes **1.6 times** as much as the 42 × 36 network, and saves that later. Against a network that spends as much early, its lead starts when the first old input set comes back.
